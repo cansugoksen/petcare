@@ -8,7 +8,7 @@ import { AuthGate } from '@/components/pc/auth-guard';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/pc/ui';
 import { PetCareTheme } from '@/constants/petcare-theme';
 import { parseInputDateTime, toInputDateTime } from '@/lib/date-utils';
-import { pickDocumentFile, pickImageFromLibrary } from '@/lib/media';
+import { pickDocumentFile, pickImageFromLibrary, uploadDocumentFile } from '@/lib/media';
 import { getDocument, updateDocument } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -156,6 +156,23 @@ function EditDocumentScreen({ petId, documentId }) {
     try {
       setSaving(true);
       setError('');
+
+      const rawFileUri = fileUri.trim();
+      const isRemoteLink = /^https?:\/\//i.test(rawFileUri);
+      let uploadedFileUrl = isRemoteLink ? rawFileUri : null;
+      let uploadedFilePath = null;
+
+      if (!isRemoteLink) {
+        const uploaded = await uploadDocumentFile({
+          uid: user.uid,
+          petId,
+          uri: rawFileUri,
+          fileName: pickedDocument?.name || pickedImage?.fileName || title.trim(),
+          mimeType: pickedDocument?.mimeType || pickedImage?.mimeType || null,
+        });
+        uploadedFileUrl = uploaded.fileUrl || null;
+        uploadedFilePath = uploaded.filePath || null;
+      }
       await updateDocument(user.uid, petId, documentId, {
         title: title.trim(),
         type,
@@ -164,8 +181,9 @@ function EditDocumentScreen({ petId, documentId }) {
         clinicName: clinicName.trim() || null,
         note: note.trim() || null,
         allergiesText: allergiesText.trim() || null,
-        fileLocalUri: fileUri.trim(),
-        fileUrl: /^https?:\/\//i.test(fileUri.trim()) ? fileUri.trim() : null,
+        fileLocalUri: null,
+        filePath: uploadedFilePath,
+        fileUrl: uploadedFileUrl,
         fileName: pickedDocument?.name || pickedImage?.fileName || undefined,
         fileMimeType: pickedDocument?.mimeType || pickedImage?.mimeType || undefined,
         detections: buildInitialDetections({ type, title, note, documentDate, detectedKeywords }),
@@ -388,4 +406,6 @@ const styles = StyleSheet.create({
   detectText: { flex: 1, color: '#6A8193', fontSize: 11, lineHeight: 16 },
   footerRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
 });
+
+
 

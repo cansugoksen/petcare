@@ -8,7 +8,7 @@ import { AuthGate } from '@/components/pc/auth-guard';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/pc/ui';
 import { PetCareTheme } from '@/constants/petcare-theme';
 import { parseInputDateTime, toInputDateTime } from '@/lib/date-utils';
-import { pickDocumentFile, pickImageFromLibrary } from '@/lib/media';
+import { pickDocumentFile, pickImageFromLibrary, uploadDocumentFile } from '@/lib/media';
 import { createDocument } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -132,6 +132,23 @@ function NewDocumentScreen({ petId }) {
       setSaving(true);
       setError('');
 
+      const rawFileUri = fileUri.trim();
+      const isRemoteLink = /^https?:\/\//i.test(rawFileUri);
+      let uploadedFileUrl = isRemoteLink ? rawFileUri : null;
+      let uploadedFilePath = null;
+
+      if (!isRemoteLink) {
+        const uploaded = await uploadDocumentFile({
+          uid: user.uid,
+          petId,
+          uri: rawFileUri,
+          fileName: pickedDocument?.name || pickedImage?.fileName || title.trim(),
+          mimeType: pickedDocument?.mimeType || pickedImage?.mimeType || null,
+        });
+        uploadedFileUrl = uploaded.fileUrl || null;
+        uploadedFilePath = uploaded.filePath || null;
+      }
+
       await createDocument(user.uid, petId, {
         title: title.trim(),
         type,
@@ -140,8 +157,9 @@ function NewDocumentScreen({ petId }) {
         clinicName: clinicName.trim() || null,
         note: note.trim() || null,
         allergiesText: allergiesText.trim() || null,
-        fileLocalUri: fileUri.trim(),
-        fileUrl: /^https?:\/\//i.test(fileUri.trim()) ? fileUri.trim() : null,
+        fileLocalUri: null,
+        filePath: uploadedFilePath,
+        fileUrl: uploadedFileUrl,
         fileName: pickedDocument?.name || pickedImage?.fileName || null,
         fileMimeType: pickedDocument?.mimeType || pickedImage?.mimeType || null,
         ocrStatus: 'pending',
@@ -166,7 +184,7 @@ function NewDocumentScreen({ petId }) {
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>Belge Kasası</Text>
             <Text style={styles.heroText}>
-              OCR ve akıllı alan tespiti sonraki fazda eklenecek. Bu sürüm belge arşivi temelidir.
+              Belge içerik analizi kademeli olarak iyileştiriliyor. Bu sürüm belge arşivi temelidir.
             </Text>
           </View>
         </View>
@@ -273,8 +291,7 @@ function NewDocumentScreen({ petId }) {
           />
 
           <Text style={styles.helperText}>
-            Not: PDF/dosya yüklemeleri şimdilik cihaz yolu veya link olarak arşivlenir. Cloud OCR ve
-            güvenli dosya saklama sonraki fazda eklenecek.
+            Not: Seçilen dosya Firebase Storage&apos;a yüklenir ve belge kaydına cloud URL yazılır.
           </Text>
         </View>
 
@@ -323,8 +340,7 @@ function NewDocumentScreen({ petId }) {
           <View style={styles.detectBox}>
             <MaterialIcons name="analytics" size={16} color="#6B7F90" />
             <Text style={styles.detectText}>
-              OCR (yakında). Şimdilik başlık/not içeriğinden ön tespit: {' '}
-              {detectedKeywords.length ? detectedKeywords.join(', ') : 'anahtar kelime bulunmadı'}
+              Başlık ve not içeriğinden ön tespit: {detectedKeywords.length ? detectedKeywords.join(', ') : 'anahtar kelime bulunmadı'}
             </Text>
           </View>
         </View>
@@ -522,4 +538,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 });
+
+
 

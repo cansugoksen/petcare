@@ -156,3 +156,4 @@ const styles = StyleSheet.create({
   panelTitle: { color: '#2C5F86', fontWeight: '700', fontSize: 12 },
   footerRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
 });
+

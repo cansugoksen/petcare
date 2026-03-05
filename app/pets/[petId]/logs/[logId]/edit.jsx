@@ -194,3 +194,4 @@ const styles = StyleSheet.create({
   tagTextSelected: { color: PetCareTheme.colors.primary },
   footerRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
 });
+

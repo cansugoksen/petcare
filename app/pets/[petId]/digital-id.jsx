@@ -114,7 +114,7 @@ function PetDigitalIdScreen({ petId }) {
         vaccineStatusSummary: vaccineSummary,
       };
       await upsertPetQrProfile(user.uid, petId, privatePayload);
-      await upsertPublicPetProfileSnapshot(token, buildPublicQrSnapshot({ pet, privatePayload }));
+      await upsertPublicPetProfileSnapshot(token, buildPublicQrSnapshot({ pet, privatePayload, ownerUid: user.uid }));
       Alert.alert('Hazır', 'Dijital kimlik / QR kart profili kaydedildi.');
     } catch (err) {
       Alert.alert('Hata', err.message || 'QR kart kaydedilemedi.');
@@ -141,7 +141,10 @@ function PetDigitalIdScreen({ petId }) {
               enabled: draft.enabled,
             };
             await upsertPetQrProfile(user.uid, petId, nextPayload);
-            await upsertPublicPetProfileSnapshot(nextToken, buildPublicQrSnapshot({ pet, privatePayload: nextPayload }));
+            await upsertPublicPetProfileSnapshot(
+              nextToken,
+              buildPublicQrSnapshot({ pet, privatePayload: nextPayload, ownerUid: user.uid })
+            );
             Alert.alert('Yenilendi', 'Yeni QR linki oluşturuldu.');
           } catch (err) {
             Alert.alert('Hata', err.message || 'QR token yenilenemedi.');
@@ -374,7 +377,7 @@ function buildQrPreviewRows({ pet, draft, vaccineSummary }) {
   return rows.slice(0, 8);
 }
 
-function buildPublicQrSnapshot({ pet, privatePayload }) {
+function buildPublicQrSnapshot({ pet, privatePayload, ownerUid }) {
   const visible = { ...DEFAULT_VISIBLE_FIELDS, ...(privatePayload?.visibleFields || {}) };
   const payload = {
     displayName: privatePayload?.displayName || pet?.name || 'Pet',
@@ -392,6 +395,7 @@ function buildPublicQrSnapshot({ pet, privatePayload }) {
   if (visible.emergencyNote && privatePayload?.emergencyNote) payload.emergencyNote = privatePayload.emergencyNote;
 
   return {
+    ownerUid: ownerUid || null,
     enabled: privatePayload?.enabled !== false,
     payload,
   };
@@ -565,3 +569,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 });
+

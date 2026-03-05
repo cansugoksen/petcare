@@ -26,7 +26,7 @@ export function AuthGate({ children }) {
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>Giris hatasi: {error.message}</Text>
+        <Text style={styles.error}>Giriş hatasi: {error.message}</Text>
       </View>
     );
   }
@@ -35,7 +35,7 @@ export function AuthGate({ children }) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={PetCareTheme.colors.primary} />
-        <Text style={styles.text}>Giris ekranina yonlendiriliyor...</Text>
+        <Text style={styles.text}>Giriş ekranina yonlendiriliyor...</Text>
       </View>
     );
   }
@@ -60,3 +60,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+

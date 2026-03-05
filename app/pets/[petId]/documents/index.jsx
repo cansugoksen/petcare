@@ -101,7 +101,7 @@ function PetDocumentsScreen({ petId }) {
         <View style={styles.heroActions}>
           <Button title="+ Belge Ekle" onPress={() => router.push(`/pets/${petId}/documents/new`)} />
           <Button
-            title="OCR (Yakında)"
+            title="OCR (Geliştirme aşamasında)"
             variant="secondary"
             onPress={() => Alert.alert('OCR', 'Belge OCR okuma özelliği bir sonraki fazda eklenecek.')}
           />
@@ -363,3 +363,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+

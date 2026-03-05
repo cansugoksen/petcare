@@ -1,8 +1,8 @@
 const admin = require('firebase-admin');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { defineSecret } = require('firebase-functions/params');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { logger } = require('firebase-functions');
+const Stripe = require('stripe');
 
 admin.initializeApp();
 
@@ -13,7 +13,11 @@ const DEFAULT_TZ = 'Europe/Istanbul';
 const BATCH_LIMIT = 200;
 const LOOKBACK_MINUTES = 10;
 const AI_RECENT_LIMIT = 20;
-const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY');
+const REWARD_DAILY_LIMIT = 30;
+const REWARDED_AD_POINTS = 5;
+const REWARD_SESSION_TTL_SECONDS = 20 * 60;
+const REWARD_MIN_CLAIM_DELAY_SECONDS = 8;
+const REWARD_VERIFY_MAX_AGE_SECONDS = 15 * 60;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
 
 exports.processReminderNotifications = onSchedule(
@@ -118,7 +122,6 @@ exports.generateAiAssistantSummary = onCall(
     region: 'europe-west1',
     memory: '256MiB',
     timeoutSeconds: 30,
-    secrets: [OPENAI_API_KEY],
   },
   async (request) => {
     const uid = request.auth?.uid;
@@ -186,6 +189,627 @@ exports.generateAiAssistantSummary = onCall(
     };
   }
 );
+
+exports.syncUserSubscriptionPlan = onCall(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 20,
+  },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError('unauthenticated', 'Oturum dogrulamasi gerekli.');
+    }
+
+    const subSnap = await db
+      .collection('customers')
+      .doc(uid)
+      .collection('subscriptions')
+      .where('status', 'in', ['trialing', 'active'])
+      .limit(1)
+      .get();
+
+    const activeSub = subSnap.empty ? null : { id: subSnap.docs[0].id, ...subSnap.docs[0].data() };
+    const hasActiveSubscription = !!activeSub;
+    const status = String(activeSub?.status || (hasActiveSubscription ? 'active' : 'inactive'));
+    const periodEndUnix = Number(activeSub?.current_period_end || 0);
+    const periodEnd = Number.isFinite(periodEndUnix) && periodEndUnix > 0 ? new Date(periodEndUnix * 1000) : null;
+
+    await db
+      .collection('users')
+      .doc(uid)
+      .set(
+        {
+          plan: hasActiveSubscription ? 'premium' : 'free',
+          planStatus: status,
+          stripeSubscriptionId: activeSub?.id || null,
+          subscriptionCurrentPeriodEnd: periodEnd ? admin.firestore.Timestamp.fromDate(periodEnd) : null,
+          premiumSince: hasActiveSubscription ? admin.firestore.FieldValue.serverTimestamp() : null,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+    return {
+      active: hasActiveSubscription,
+      plan: hasActiveSubscription ? 'premium' : 'free',
+      status,
+      subscriptionId: activeSub?.id || null,
+    };
+  }
+);
+
+exports.claimRewardedAdPoints = onCall(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 20,
+  },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError('unauthenticated', 'Oturum dogrulamasi gerekli.');
+    }
+    if (!request.app && !isFunctionsEmulator()) {
+      throw new HttpsError('failed-precondition', 'App Check dogrulamasi gerekli.');
+    }
+
+    const reference = String(request.data?.reference || '').slice(0, 120) || null;
+    const note = String(request.data?.note || '').slice(0, 160) || null;
+    const today = getLocalDateKey(DEFAULT_TZ);
+    const now = new Date();
+
+    if (!reference) {
+      throw new HttpsError('invalid-argument', 'reference gerekli.');
+    }
+
+    const result = await db.runTransaction(async (tx) => {
+      const walletRef = db.collection('users').doc(uid).collection('rewardWallet').doc('default');
+      const eventRef = db.collection('users').doc(uid).collection('rewardEvents').doc();
+      const claimRef = db.collection('users').doc(uid).collection('rewardClaims').doc(reference);
+
+      const [walletSnap, claimSnap] = await Promise.all([tx.get(walletRef), tx.get(claimRef)]);
+      const wallet = walletSnap.exists ? walletSnap.data() : {};
+      const claim = claimSnap.exists ? claimSnap.data() : null;
+
+      if (!claim) {
+        throw new HttpsError('failed-precondition', 'Odul oturumu bulunamadi.');
+      }
+      if (claim.uid && claim.uid !== uid) {
+        throw new HttpsError('permission-denied', 'Bu odul oturumu bu kullaniciya ait degil.');
+      }
+
+      if (claim.status === 'claimed') {
+        throw new HttpsError('already-exists', 'Bu referans ile puan daha once alindi.');
+      }
+
+      const source = String(claim.source || 'rewarded_ad_admob');
+      if (!['rewarded_ad_admob'].includes(source)) {
+        throw new HttpsError('failed-precondition', 'Desteklenmeyen odul kaynagi.');
+      }
+
+      if (source === 'rewarded_ad_admob' && claim.status !== 'verified') {
+        throw new HttpsError('failed-precondition', 'Odul dogrulamasi bekleniyor. Lutfen tekrar deneyin.');
+      }
+      if (source === 'rewarded_ad_admob' && !claim.transactionId) {
+        throw new HttpsError('failed-precondition', 'Reklam dogrulamasi eksik.');
+      }
+
+      const createdAt = claim.createdAt?.toDate ? claim.createdAt.toDate() : null;
+      if (createdAt && (now.getTime() - createdAt.getTime()) / 1000 < REWARD_MIN_CLAIM_DELAY_SECONDS) {
+        throw new HttpsError('failed-precondition', 'Reklam dogrulamasi icin biraz bekleyin.');
+      }
+
+      const expiresAt = claim.expiresAt?.toDate ? claim.expiresAt.toDate() : null;
+      if (expiresAt && expiresAt.getTime() < now.getTime()) {
+        throw new HttpsError('deadline-exceeded', 'Odul oturumu suresi doldu.');
+      }
+      const verifiedAt = claim.verifiedAt?.toDate ? claim.verifiedAt.toDate() : null;
+      if (
+        source === 'rewarded_ad_admob' &&
+        (!verifiedAt || (now.getTime() - verifiedAt.getTime()) / 1000 > REWARD_VERIFY_MAX_AGE_SECONDS)
+      ) {
+        throw new HttpsError('deadline-exceeded', 'Odul dogrulama suresi asildi. Reklami tekrar izleyin.');
+      }
+
+      const balance = toInt(wallet.balancePoints);
+      const totalEarned = toInt(wallet.totalEarnedPoints);
+      const dailyDate = wallet.dailyEarnedDate || null;
+      const dailyEarned = dailyDate === today ? toInt(wallet.dailyEarnedPoints) : 0;
+
+      if (dailyEarned + REWARDED_AD_POINTS > REWARD_DAILY_LIMIT) {
+        throw new HttpsError(
+          'failed-precondition',
+          `Gunluk puan limiti doldu. Gunluk en fazla ${REWARD_DAILY_LIMIT} puan kazanabilirsiniz.`
+        );
+      }
+
+      const nextBalance = balance + REWARDED_AD_POINTS;
+      const nextDaily = dailyEarned + REWARDED_AD_POINTS;
+
+      tx.set(
+        walletRef,
+        {
+          balancePoints: nextBalance,
+          totalEarnedPoints: totalEarned + REWARDED_AD_POINTS,
+          dailyEarnedDate: today,
+          dailyEarnedPoints: nextDaily,
+          lastEarnedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: wallet.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(eventRef, {
+        type: 'earn',
+        source,
+        points: REWARDED_AD_POINTS,
+        note,
+        reference,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      tx.set(
+        claimRef,
+        {
+          status: 'claimed',
+          claimedAt: admin.firestore.FieldValue.serverTimestamp(),
+          source,
+          transactionId: claim.transactionId || null,
+          note,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      return {
+        grantedPoints: REWARDED_AD_POINTS,
+        balancePoints: nextBalance,
+        dailyEarnedPoints: nextDaily,
+        dailyLimit: REWARD_DAILY_LIMIT,
+      };
+    });
+
+    return result;
+  }
+);
+
+exports.createRewardClaimSession = onCall(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 15,
+  },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError('unauthenticated', 'Oturum dogrulamasi gerekli.');
+    }
+    if (!request.app && !isFunctionsEmulator()) {
+      throw new HttpsError('failed-precondition', 'App Check dogrulamasi gerekli.');
+    }
+
+    const reference = db.collection('users').doc(uid).collection('rewardClaims').doc().id;
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + REWARD_SESSION_TTL_SECONDS * 1000);
+    const appId = request.app?.appId || null;
+
+    await db
+      .collection('users')
+      .doc(uid)
+      .collection('rewardClaims')
+      .doc(reference)
+      .set(
+        {
+          uid,
+          status: 'pending',
+          source: 'rewarded_ad_admob',
+          appId,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+    return {
+      reference,
+      expiresAt: expiresAt.toISOString(),
+      ttlSeconds: REWARD_SESSION_TTL_SECONDS,
+    };
+  }
+);
+
+exports.handleAdmobRewardSsv = onRequest(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 20,
+  },
+  async (req, res) => {
+    if (req.method !== 'GET') {
+      res.status(405).send('Method Not Allowed');
+      return;
+    }
+
+    const configuredToken = getAdmobSsvTokenSafe();
+    if (!configuredToken) {
+      logger.error('AdMob SSV token is not configured.');
+      res.status(503).send('AdMob SSV is not configured');
+      return;
+    }
+
+    const token = String(req.query?.token || '');
+    if (!token || token !== configuredToken) {
+      res.status(403).send('Forbidden');
+      return;
+    }
+
+    const uid = String(req.query?.user_id || '').trim();
+    const reference = String(req.query?.custom_data || '').trim();
+    const transactionId = String(req.query?.transaction_id || '').trim() || null;
+    const rewardItem = String(req.query?.reward_item || '').trim() || null;
+    const rewardAmount = Number(req.query?.reward_amount || 0);
+    const timestamp = Number(req.query?.timestamp || 0);
+
+    if (!uid || !reference) {
+      res.status(400).send('Missing user_id/custom_data');
+      return;
+    }
+    if (!transactionId) {
+      res.status(400).send('Missing transaction_id');
+      return;
+    }
+
+    try {
+      await db.runTransaction(async (tx) => {
+        const claimRef = db.collection('users').doc(uid).collection('rewardClaims').doc(reference);
+        const txRef = db.collection('rewardSsvTransactions').doc(toSafeDocId(transactionId));
+        const claimSnap = await tx.get(claimRef);
+        const txSnap = await tx.get(txRef);
+
+        if (txSnap.exists) {
+          const used = txSnap.data() || {};
+          if (used.uid !== uid || used.reference !== reference) {
+            throw new Error('Replay transaction detected');
+          }
+          return;
+        }
+
+        if (!claimSnap.exists) {
+          throw new Error('Claim not found');
+        }
+
+        const claim = claimSnap.data() || {};
+        const expiresAt = claim.expiresAt?.toDate ? claim.expiresAt.toDate() : null;
+        if (expiresAt && expiresAt.getTime() < Date.now()) {
+          throw new Error('Claim expired');
+        }
+        if (claim.status === 'claimed') {
+          return;
+        }
+
+        tx.set(txRef, {
+          uid,
+          reference,
+          source: 'rewarded_ad_admob',
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        tx.set(
+          claimRef,
+          {
+            status: 'verified',
+            source: 'rewarded_ad_admob',
+            verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+            transactionId,
+            rewardItem,
+            rewardAmount: Number.isFinite(rewardAmount) ? rewardAmount : null,
+            rewardTimestamp: Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      });
+
+      res.status(200).send('OK');
+    } catch (error) {
+      logger.error('AdMob SSV handling failed', {
+        error: error.message,
+        uid,
+        reference,
+        transactionId,
+      });
+      res.status(500).send('SSV handling failed');
+    }
+  }
+);
+
+exports.redeemRewardByPoints = onCall(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 20,
+  },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError('unauthenticated', 'Oturum dogrulamasi gerekli.');
+    }
+
+    const rewardId = String(request.data?.rewardId || '').trim();
+    if (!rewardId) {
+      throw new HttpsError('invalid-argument', 'rewardId gerekli.');
+    }
+
+    const result = await db.runTransaction(async (tx) => {
+      const rewardRef = db.collection('rewardCatalog').doc(rewardId);
+      const walletRef = db.collection('users').doc(uid).collection('rewardWallet').doc('default');
+      const redemptionRef = db.collection('users').doc(uid).collection('rewardRedemptions').doc();
+      const eventRef = db.collection('users').doc(uid).collection('rewardEvents').doc();
+
+      const [rewardSnap, walletSnap] = await Promise.all([tx.get(rewardRef), tx.get(walletRef)]);
+      if (!rewardSnap.exists) {
+        throw new HttpsError('not-found', 'Odul bulunamadi.');
+      }
+
+      const reward = rewardSnap.data() || {};
+      if (reward.active === false) {
+        throw new HttpsError('failed-precondition', 'Bu odul su an aktif degil.');
+      }
+
+      const cost = Math.max(1, toInt(reward.pointsCost));
+      const balance = toInt(walletSnap.exists ? walletSnap.data()?.balancePoints : 0);
+      if (balance < cost) {
+        throw new HttpsError('failed-precondition', 'Yetersiz puan.');
+      }
+
+      const hasStock = Number.isFinite(Number(reward.stockCount));
+      const stock = hasStock ? toInt(reward.stockCount) : null;
+      if (hasStock && stock <= 0) {
+        throw new HttpsError('failed-precondition', 'Bu odulun stogu tukenmis.');
+      }
+
+      const wallet = walletSnap.exists ? walletSnap.data() : {};
+      const totalRedeemed = toInt(wallet.totalRedeemedPoints);
+
+      tx.set(
+        walletRef,
+        {
+          balancePoints: balance - cost,
+          totalRedeemedPoints: totalRedeemed + cost,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: wallet.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(
+        rewardRef,
+        {
+          stockCount: hasStock ? Math.max(0, stock - 1) : reward.stockCount ?? null,
+          claimedCount: toInt(reward.claimedCount) + 1,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(redemptionRef, {
+        rewardId,
+        rewardTitle: String(reward.title || 'Odul'),
+        pointsCost: cost,
+        status: 'requested',
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      tx.set(eventRef, {
+        type: 'redeem',
+        rewardId,
+        rewardTitle: String(reward.title || 'Odul'),
+        points: -cost,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      return {
+        rewardId,
+        rewardTitle: String(reward.title || 'Odul'),
+        balancePoints: balance - cost,
+      };
+    });
+
+    return result;
+  }
+);
+
+let stripeClient = null;
+
+exports.handleStripeWebhook = onRequest(
+  {
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).send('Method Not Allowed');
+      return;
+    }
+
+    const webhookSecret = getStripeWebhookSecretSafe();
+    if (!webhookSecret) {
+      logger.error('Stripe webhook secret is not configured.');
+      res.status(503).send('Stripe webhook is not configured');
+      return;
+    }
+
+    const signature = req.headers['stripe-signature'];
+    if (!signature) {
+      res.status(400).send('Missing stripe-signature header');
+      return;
+    }
+
+    let event;
+    try {
+      const stripe = getStripeClient();
+      if (!stripe) {
+        logger.error('Stripe client is not configured.');
+        res.status(503).send('Stripe is not configured');
+        return;
+      }
+      event = stripe.webhooks.constructEvent(req.rawBody, signature, webhookSecret);
+    } catch (error) {
+      logger.error('Stripe webhook signature verify failed', { error: error.message });
+      res.status(400).send(`Webhook Error: ${error.message}`);
+      return;
+    }
+
+    try {
+      await processStripeEvent(event);
+      res.status(200).json({ received: true });
+    } catch (error) {
+      logger.error('Stripe webhook processing failed', {
+        eventType: event?.type,
+        error: error.message,
+        stack: error.stack,
+      });
+      res.status(500).send('Webhook handler failed');
+    }
+  }
+);
+
+async function processStripeEvent(event) {
+  const eventType = String(event?.type || '');
+  const dataObject = event?.data?.object || null;
+
+  if (eventType === 'checkout.session.completed') {
+    await handleCheckoutSessionCompleted(dataObject);
+    return;
+  }
+
+  if (
+    eventType === 'customer.subscription.created' ||
+    eventType === 'customer.subscription.updated' ||
+    eventType === 'customer.subscription.deleted'
+  ) {
+    await handleSubscriptionEvent(dataObject);
+    return;
+  }
+}
+
+async function handleCheckoutSessionCompleted(session) {
+  if (!session) return;
+
+  const uid =
+    stringOrNull(session?.client_reference_id) ||
+    stringOrNull(session?.metadata?.uid) ||
+    (await lookupUidByStripeCustomerId(stringOrNull(session?.customer)));
+
+  if (!uid) {
+    logger.warn('Checkout completed but uid not resolved', {
+      checkoutSessionId: session?.id || null,
+      customer: session?.customer || null,
+    });
+    return;
+  }
+
+  await db
+    .collection('users')
+    .doc(uid)
+    .set(
+      {
+        planStatus: 'checkout_completed',
+        stripeCustomerId: stringOrNull(session?.customer),
+        stripeCheckoutSessionId: stringOrNull(session?.id),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+}
+
+async function handleSubscriptionEvent(subscription) {
+  if (!subscription) return;
+
+  const uid =
+    stringOrNull(subscription?.metadata?.uid) ||
+    (await lookupUidByStripeCustomerId(stringOrNull(subscription?.customer)));
+
+  if (!uid) {
+    logger.warn('Subscription event but uid not resolved', {
+      subscriptionId: subscription?.id || null,
+      customer: subscription?.customer || null,
+      status: subscription?.status || null,
+    });
+    return;
+  }
+
+  const status = String(subscription?.status || '').toLowerCase();
+  const isPremium = ['active', 'trialing'].includes(status);
+  const periodEndUnix = Number(subscription?.current_period_end || 0);
+  const periodEnd = Number.isFinite(periodEndUnix) && periodEndUnix > 0 ? new Date(periodEndUnix * 1000) : null;
+
+  await db
+    .collection('users')
+    .doc(uid)
+    .set(
+      {
+        plan: isPremium ? 'premium' : 'free',
+        planStatus: status || (isPremium ? 'active' : 'inactive'),
+        stripeCustomerId: stringOrNull(subscription?.customer),
+        stripeSubscriptionId: stringOrNull(subscription?.id),
+        subscriptionCurrentPeriodEnd: periodEnd ? admin.firestore.Timestamp.fromDate(periodEnd) : null,
+        premiumSince: isPremium ? admin.firestore.FieldValue.serverTimestamp() : null,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+}
+
+async function lookupUidByStripeCustomerId(customerId) {
+  if (!customerId) return null;
+
+  const snap = await db.collection('customers').where('stripeId', '==', customerId).limit(1).get();
+  if (snap.empty) return null;
+  return snap.docs[0].id;
+}
+
+function getStripeClient() {
+  if (stripeClient) return stripeClient;
+  const secretKey = getStripeSecretKeySafe();
+  if (!secretKey) return null;
+  stripeClient = new Stripe(secretKey, { apiVersion: '2024-06-20' });
+  return stripeClient;
+}
+
+function getStripeSecretKeySafe() {
+  if (typeof process.env.STRIPE_SECRET_KEY === 'string' && process.env.STRIPE_SECRET_KEY.trim()) {
+    return process.env.STRIPE_SECRET_KEY.trim();
+  }
+  return null;
+}
+
+function getStripeWebhookSecretSafe() {
+  if (typeof process.env.STRIPE_WEBHOOK_SECRET === 'string' && process.env.STRIPE_WEBHOOK_SECRET.trim()) {
+    return process.env.STRIPE_WEBHOOK_SECRET.trim();
+  }
+  return null;
+}
+
+function getAdmobSsvTokenSafe() {
+  if (typeof process.env.ADMOB_SSV_TOKEN === 'string' && process.env.ADMOB_SSV_TOKEN.trim()) {
+    return process.env.ADMOB_SSV_TOKEN.trim();
+  }
+  return null;
+}
+
+function stringOrNull(value) {
+  const text = String(value || '').trim();
+  return text || null;
+}
 
 function parseReminderPath(path) {
   const parts = path.split('/');
@@ -451,7 +1075,7 @@ function buildAiHealthSummary(pet, logs) {
     title: `${pet.name || 'Pet'} için Sağlık Özeti`,
     meta: 'Sunucu özeti',
     highlights: highlights.length ? highlights : ['Belirti etiketi yoğunluğu düşük'],
-    sections: [
+    Sections: [
       {
         title: 'Genel Durum',
         items: [
@@ -484,7 +1108,7 @@ function buildAiVetSummary(pet, logs, reminders, weights) {
       `${activeReminders.length} aktif hatırlatma`,
       `${recentLogs.length} sağlık notu`,
     ],
-    sections: [
+    Sections: [
       {
         title: 'Ziyaret Öncesi',
         items: [
@@ -522,7 +1146,7 @@ function buildAiReminderSuggestion(pet, inputRaw) {
       title: 'Hatırlatma Yardımcısı',
       meta: 'Sunucu önerisi',
       highlights: ['Metin gerekli'],
-      sections: [
+      Sections: [
         {
           title: 'Örnek Komutlar',
           items: [
@@ -567,7 +1191,7 @@ function buildAiReminderSuggestion(pet, inputRaw) {
     title: 'Hatırlatma Yardımcısı Önerisi',
     meta: 'Sunucu önerisi',
     highlights: [translateReminderType(type), repeat, timeMatch ? 'Saat algılandı' : 'Varsayılan saat'],
-    sections: [
+    Sections: [
       {
         title: 'Önerilen Alanlar',
         items: [
@@ -610,7 +1234,7 @@ function buildAiRiskAnalysis(pet, logs, reminders, weights, expenses) {
     highlights: findings.length
       ? findings.map((f) => `${severityLabelTR(f.severity)} • ${f.short}`)
       : ['Belirgin risk sinyali bulunmadı', 'Düzenli takip sürdürülüyor'],
-    sections: findings.length
+    Sections: findings.length
       ? [
           {
             title: 'Tespit Edilen Sinyaller',
@@ -865,7 +1489,7 @@ async function tryGenerateOpenAiSummary({ task, pet, logs, reminders, weights, e
           {
             role: 'system',
             content:
-              'Sen PetCare için yardımcı asistansın. Türkçe yaz. Teşhis koyma, tedavi önerme, veteriner yerine geçme. Kısa ve maddeli yaz. Sadece geçerli JSON dön. JSON formatı: {title, meta, severity?, shareText?, highlights:string[], sections:[{title, items:string[]}]}',
+              'Sen PetCare için yardımcı asistansın. Türkçe yaz. Teşhis koyma, tedavi önerme, veteriner yerine geçme. Kısa ve maddeli yaz. Sadece geçerli JSON dön. JSON formatı: {title, meta, severity?, shareText?, highlights:string[], Sections:[{title, items:string[]}]}',
           },
           {
             role: 'user',
@@ -897,15 +1521,6 @@ async function tryGenerateOpenAiSummary({ task, pet, logs, reminders, weights, e
 }
 
 function getOpenAiApiKeySafe() {
-  try {
-    const secretVal = OPENAI_API_KEY.value();
-    if (typeof secretVal === 'string' && secretVal.trim()) {
-      return secretVal.trim();
-    }
-  } catch {
-    // secret local/dev yoksa sessizce fallback
-  }
-
   if (typeof process.env.OPENAI_API_KEY === 'string' && process.env.OPENAI_API_KEY.trim()) {
     return process.env.OPENAI_API_KEY.trim();
   }
@@ -977,7 +1592,7 @@ function safeParseJson(value) {
 }
 
 function isValidAiOutput(obj) {
-  return obj && typeof obj === 'object' && typeof obj.title === 'string' && Array.isArray(obj.highlights) && Array.isArray(obj.sections);
+  return obj && typeof obj === 'object' && typeof obj.title === 'string' && Array.isArray(obj.highlights) && Array.isArray(obj.Sections);
 }
 
 function normalizeAiOutput(obj) {
@@ -990,15 +1605,15 @@ function normalizeAiOutput(obj) {
       .map((v) => String(v).trim())
       .filter(Boolean)
       .slice(0, 6),
-    sections: (Array.isArray(obj.sections) ? obj.sections : [])
-      .map((section) => ({
-        title: String(section?.title || 'Bölüm').slice(0, 80),
-        items: (Array.isArray(section?.items) ? section.items : [])
+    Sections: (Array.isArray(obj.Sections) ? obj.Sections : [])
+      .map((Section) => ({
+        title: String(Section?.title || 'Bölüm').slice(0, 80),
+        items: (Array.isArray(Section?.items) ? Section.items : [])
           .map((item) => String(item).trim())
           .filter(Boolean)
           .slice(0, 8),
       }))
-      .filter((section) => section.items.length),
+      .filter((Section) => Section.items.length),
   };
 }
 
@@ -1009,4 +1624,32 @@ async function safeReadText(response) {
     return '';
   }
 }
+
+function toInt(value, fallback = 0) {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.floor(num) : fallback;
+}
+
+function isFunctionsEmulator() {
+  return process.env.FUNCTIONS_EMULATOR === 'true';
+}
+
+function toSafeDocId(value) {
+  return String(value || '')
+    .trim()
+    .slice(0, 180)
+    .replace(/[/.#$[\]]/g, '_');
+}
+
+function getLocalDateKey(timeZone = 'UTC') {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+
+
 

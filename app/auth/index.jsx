@@ -18,7 +18,7 @@ export default function AuthEntryScreen() {
 
   const isSignUp = mode === 'signUp';
 
-  const formHint = 'Oturumunuz cikis yapmadiginiz surece bu cihazda acik kalir.';
+  const formHint = 'Oturumunuz çıkış yapmadığınız sürece bu cihazda açık kalır.';
 
   const handleSubmit = async () => {
     if (isSignUp) {
@@ -186,7 +186,7 @@ export default function AuthEntryScreen() {
       </Card>
 
       <Card style={styles.altActionsCard}>
-        <Text style={styles.altActionsTitle}>Hesap secenekleri</Text>
+        <Text style={styles.altActionsTitle}>Hesap seçenekleri</Text>
         <View style={styles.altActionsGrid}>
           <Button
             title={isSignUp ? 'Giriş Ekranına Geç' : 'Kayıt Ol Ekranına Geç'}

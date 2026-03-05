@@ -1,27 +1,29 @@
-export const PetCareTheme = {
+﻿export const PetCareTheme = {
   colors: {
-    bg: '#F3F7FB',
-    bgSoft: '#F8FBFE',
+    bg: '#F4F7F3',
+    bgSoft: '#FAFCF8',
     surface: '#FFFFFF',
-    surfaceAlt: '#EEF4F9',
-    border: '#DCE7EF',
-    borderStrong: '#CCDCE7',
-    text: '#112532',
-    textMuted: '#5F788A',
-    textSoft: '#7C95A6',
-    primary: '#1E8E7E',
-    primaryDark: '#167266',
-    primarySoft: '#E2F6F1',
-    danger: '#C73E4C',
-    warning: '#B97400',
-    info: '#2C6FA7',
-    chipBg: '#EEF4F8',
+    surfaceAlt: '#EEF4EC',
+    border: '#D7E2D7',
+    borderStrong: '#BCCDBD',
+    text: '#18322B',
+    textMuted: '#516B63',
+    textSoft: '#708A82',
+    primary: '#1F7A63',
+    primaryDark: '#155A49',
+    primarySoft: '#DDF2EA',
+    danger: '#C23E4A',
+    warning: '#A86B1E',
+    info: '#2A6B91',
+    chipBg: '#EAF3EE',
+    accent: '#E48B3F',
+    accentSoft: '#FBE9D8',
   },
   radius: {
     sm: 12,
     md: 16,
     lg: 22,
-    xl: 26,
+    xl: 28,
   },
   spacing: (n) => n * 8,
 };
@@ -51,12 +53,14 @@ export const petSpeciesOptions = [
   { key: 'dog', label: 'Köpek' },
   { key: 'cat', label: 'Kedi' },
   { key: 'bird', label: 'Kuş' },
+  { key: 'other', label: 'Diğer' },
 ];
 
 export const petSpeciesLabels = {
   dog: 'Köpek',
   cat: 'Kedi',
   bird: 'Kuş',
+  other: 'Diğer',
 };
 
 export function getPetSpeciesLabel(species) {

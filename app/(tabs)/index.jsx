@@ -59,7 +59,7 @@ function HomeTabContent() {
     }
 
     if (!pets.length) {
-      Alert.alert('Ã–nce pet ekleyin', 'Bu iÅŸlemi kullanmak iÃ§in Ã¶nce bir pet profili oluÅŸturun.');
+      Alert.alert('Önce pet ekleyin', 'Bu işlemi kullanmak için önce bir pet profili oluşturun.');
       return;
     }
 
@@ -71,8 +71,8 @@ function HomeTabContent() {
       return;
     }
 
-    Alert.alert('Pet seÃ§imi gerekli', 'Ä°lgili kaydÄ± eklemek iÃ§in Ã¶nce pet seÃ§in.', [
-      { text: 'VazgeÃ§', style: 'cancel' },
+    Alert.alert('Pet seçimi gerekli', 'İlgili kaydı eklemek için önce pet seçin.', [
+      { text: 'Vazgeç', style: 'cancel' },
       { text: 'Petler', onPress: () => router.push('/(tabs)/pets') },
     ]);
   };
@@ -84,7 +84,7 @@ function HomeTabContent() {
     }
 
     if (!reminders.length) {
-      Alert.alert('KayÄ±t bulunmuyor', 'HenÃ¼z aktif bir hatÄ±rlatma bulunmuyor.');
+      Alert.alert('Kayıt bulunmuyor', 'Henüz aktif bir hatırlatma bulunmuyor.');
       return;
     }
 
@@ -92,22 +92,22 @@ function HomeTabContent() {
   };
 
   return (
-    <Screen title="PetCare" subtitle="SaÄŸlÄ±k rutinlerini daha canlÄ± ama sade bir panelden yÃ¶netin.">
+    <Screen title="PetCare" subtitle="Sağlık rutinlerini daha canlı ama sade bir panelden yönetin.">
       <Card style={styles.heroCard}>
         <View style={styles.heroGlowA} />
         <View style={styles.heroGlowB} />
 
         <View style={styles.heroHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.heroEyebrow}>BugÃ¼n</Text>
-            <Text style={styles.heroTitle}>{stats.todayCount > 0 ? `${stats.todayCount} hatÄ±rlatma` : 'Sakin gÃ¼n'}</Text>
+            <Text style={styles.heroEyebrow}>Bugün</Text>
+            <Text style={styles.heroTitle}>{stats.todayCount > 0 ? `${stats.todayCount} hatırlatma` : 'Sakin gün'}</Text>
             <Text style={styles.heroSubtitle}>
               {nearestReminder
-                ? `${nearestReminder.petName || 'Pet'} iÃ§in sÄ±radaki kayÄ±t hazÄ±r.`
-                : 'BugÃ¼n iÃ§in planlÄ± hatÄ±rlatma gÃ¶rÃ¼nmÃ¼yor.'}
+                ? `${nearestReminder.petName || 'Pet'} için sıradaki kayıt hazır.`
+                : 'Bugün için planlı hatırlatma görünmüyor.'}
             </Text>
           </View>
-          <Chip label={stats.todayCount > 0 ? 'PlanlÄ±' : 'BoÅŸ'} tone={stats.todayCount > 0 ? 'warning' : 'primary'} />
+          <Chip label={stats.todayCount > 0 ? 'Planlı' : 'Boş'} tone={stats.todayCount > 0 ? 'warning' : 'primary'} />
         </View>
 
         <View style={styles.heroMiniStats}>
@@ -119,6 +119,9 @@ function HomeTabContent() {
         {nearestReminder ? (
           <Pressable
             onPress={() => router.push(`/pets/${nearestReminder.petId}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`${nearestReminder.title || 'Hatırlatma'} detayını aç`}
+            hitSlop={8}
             style={({ pressed }) => [styles.nearestCard, pressed && { opacity: 0.93 }]}>
             <View style={styles.nearestAccent} />
             <View style={styles.nearestIcon}>
@@ -126,10 +129,10 @@ function HomeTabContent() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.nearestTitle} numberOfLines={1}>
-                {nearestReminder.title || 'HatÄ±rlatma'}
+                {nearestReminder.title || 'Hatırlatma'}
               </Text>
               <Text style={styles.nearestMeta} numberOfLines={1}>
-                {nearestReminder.petName || 'Pet'} â€¢ {formatDateTime(nearestReminder.dueDate)}
+                {nearestReminder.petName || 'Pet'} • {formatDateTime(nearestReminder.dueDate)}
               </Text>
             </View>
             <MaterialIcons name="chevron-right" size={18} color="#7B97AB" />
@@ -139,48 +142,48 @@ function HomeTabContent() {
             <View style={styles.calmIcon}>
               <MaterialIcons name="event-available" size={16} color="#3F8C79" />
             </View>
-            <Text style={styles.calmText}>YaklaÅŸan aktif hatÄ±rlatma bulunmuyor.</Text>
+            <Text style={styles.calmText}>Yaklaşan aktif hatırlatma bulunmuyor.</Text>
           </View>
         )}
       </Card>
 
       <View style={styles.statsRow}>
-        <StatCard label="BugÃ¼n" value={stats.todayCount} icon="today" tone="sky" onPress={() => handleStatPress('today')} />
+        <StatCard label="Bugün" value={stats.todayCount} icon="today" tone="sky" onPress={() => handleStatPress('today')} />
         <StatCard label="Bu Hafta" value={stats.weekCount} icon="calendar-view-week" tone="mint" onPress={() => handleStatPress('week')} />
         <StatCard label="Petler" value={stats.petCount} icon="pets" tone="violet" onPress={() => handleStatPress('pets')} />
         <StatCard label="Aktif" value={stats.activeCount} icon="notifications-active" tone="amber" onPress={() => handleStatPress('active')} />
       </View>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>HÄ±zlÄ± Ä°ÅŸlemler</Text>
-          <Text style={styles.sectionSubtle}>Tek dokunuÅŸ</Text>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeader}>
+          <Text style={styles.SectionTitle}>Hızlı İşlemler</Text>
+          <Text style={styles.SectionSubtle}>Tek dokunuş</Text>
         </View>
 
         <View style={styles.quickGrid}>
           <QuickAction icon="pets" label="Pet Ekle" subtitle="Yeni profil" tone="sky" onPress={() => handleQuickAction('addPet')} />
           <QuickAction
             icon="notifications-active"
-            label="HatÄ±rlatma"
-            subtitle="AÅŸÄ± / ilaÃ§ / vet"
+            label="Hatırlatma"
+            subtitle="Aşı / ilaç / vet"
             tone="mint"
             onPress={() => handleQuickAction('addReminder')}
           />
-          <QuickAction icon="timeline" label="Kilo" subtitle="Ã–lÃ§Ã¼m ekle" tone="amber" onPress={() => handleQuickAction('addWeight')} />
-          <QuickAction icon="fact-check" label="SaÄŸlÄ±k Notu" subtitle="GÃ¼nlÃ¼k durum" tone="violet" onPress={() => handleQuickAction('addLog')} />
+          <QuickAction icon="timeline" label="Kilo" subtitle="Ölçüm ekle" tone="amber" onPress={() => handleQuickAction('addWeight')} />
+          <QuickAction icon="fact-check" label="Sağlık Notu" subtitle="Günlük durum" tone="violet" onPress={() => handleQuickAction('addLog')} />
         </View>
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>YaklaÅŸan HatÄ±rlatmalar</Text>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeader}>
+          <Text style={styles.SectionTitle}>Yaklaşan Hatırlatmalar</Text>
           {upcomingList.length ? <Chip label={`${upcomingList.length}`} /> : null}
         </View>
 
         {error ? (
           <View style={styles.inlineNotice}>
             <MaterialIcons name="error-outline" size={15} color={PetCareTheme.colors.danger} />
-            <Text style={[styles.inlineNoticeText, { color: PetCareTheme.colors.danger }]}>HatÄ±rlatmalar alÄ±namadÄ±.</Text>
+            <Text style={[styles.inlineNoticeText, { color: PetCareTheme.colors.danger }]}>Hatırlatmalar alınamadı.</Text>
           </View>
         ) : null}
 
@@ -190,8 +193,8 @@ function HomeTabContent() {
               <MaterialIcons name="event-available" size={18} color="#6990AF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.emptyTitle}>YaklaÅŸan kayÄ±t yok</Text>
-              <Text style={styles.emptySub}>Yeni hatÄ±rlatmalar burada listelenir.</Text>
+              <Text style={styles.emptyTitle}>Yaklaşan kayıt yok</Text>
+              <Text style={styles.emptySub}>Yeni hatırlatmalar burada listelenir.</Text>
             </View>
           </View>
         ) : (
@@ -202,6 +205,9 @@ function HomeTabContent() {
               renderItem={({ item, index }) => (
                 <Pressable
                   onPress={() => router.push(`/pets/${item.petId}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title || 'Hatırlatma'} için pet detayını aç`}
+                  hitSlop={8}
                   style={({ pressed }) => [
                     styles.reminderItem,
                     index < upcomingList.length - 1 && styles.reminderItemBorder,
@@ -213,10 +219,10 @@ function HomeTabContent() {
 
                   <View style={{ flex: 1 }}>
                     <Text style={styles.reminderTitle} numberOfLines={1}>
-                      {item.title || 'HatÄ±rlatma'}
+                      {item.title || 'Hatırlatma'}
                     </Text>
                     <Text style={styles.reminderMeta} numberOfLines={1}>
-                      {item.petName || 'Pet'} â€¢ {reminderTypeLabels[item.type] || 'HatÄ±rlatma'}
+                      {item.petName || 'Pet'} • {reminderTypeLabels[item.type] || 'Hatırlatma'}
                     </Text>
                   </View>
 
@@ -249,12 +255,19 @@ function StatCard({ label, value, icon, tone = 'sky', onPress }) {
   const toneStyle = statTones[tone] || statTones.sky;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.statCard, toneStyle.card, pressed && { opacity: 0.9 }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} istatistiğini aç`}
+      hitSlop={8}
+      style={({ pressed }) => [styles.statCard, toneStyle.card, pressed && { opacity: 0.9 }]}>
       <View style={styles.statTopRow}>
         <View style={[styles.statIconWrap, toneStyle.iconWrap]}>
-          <MaterialIcons name={icon} size={14} color={toneStyle.iconColor} />
+          <MaterialIcons name={icon} size={13} color={toneStyle.iconColor} />
         </View>
-        <Text style={[styles.statLabel, { color: toneStyle.label }]}>{label}</Text>
+        <Text style={[styles.statLabel, { color: toneStyle.label }]} numberOfLines={1}>
+          {label}
+        </Text>
       </View>
       <Text style={[styles.statValue, { color: toneStyle.value }]}>{value}</Text>
     </Pressable>
@@ -265,7 +278,12 @@ function QuickAction({ icon, label, subtitle, tone = 'sky', onPress }) {
   const toneStyle = quickTones[tone] || quickTones.sky;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.quickItem, toneStyle.card, pressed && { opacity: 0.92 }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} hızlı işlemi`}
+      hitSlop={8}
+      style={({ pressed }) => [styles.quickItem, toneStyle.card, pressed && { opacity: 0.92 }]}>
       <View style={[styles.quickIcon, toneStyle.iconWrap]}>
         <MaterialIcons name={icon} size={17} color={toneStyle.iconColor} />
       </View>
@@ -323,62 +341,62 @@ function shortTime(value) {
 
 const statTones = {
   sky: {
-    card: { backgroundColor: '#F2F8FF', borderColor: '#D6E8FA' },
-    iconWrap: { backgroundColor: '#E5F0FC' },
-    iconColor: '#377AB6',
-    label: '#5D83A3',
-    value: '#1F5680',
+    card: { backgroundColor: '#EEF7F2', borderColor: '#D4E7DD' },
+    iconWrap: { backgroundColor: '#DFF0E8' },
+    iconColor: '#1F7A63',
+    label: '#4C7266',
+    value: '#1B5E4C',
   },
   mint: {
-    card: { backgroundColor: '#F0FBF6', borderColor: '#D4EDDE' },
-    iconWrap: { backgroundColor: '#E1F7EB' },
-    iconColor: '#2C9B73',
-    label: '#5E8876',
-    value: '#22694F',
+    card: { backgroundColor: '#F7FAF4', borderColor: '#DEE9D7' },
+    iconWrap: { backgroundColor: '#EBF4E4' },
+    iconColor: '#5E8D47',
+    label: '#627F58',
+    value: '#3D6340',
   },
   violet: {
-    card: { backgroundColor: '#F7F4FF', borderColor: '#E5DCF8' },
-    iconWrap: { backgroundColor: '#ECE5FD' },
-    iconColor: '#7654C5',
-    label: '#7C6BA6',
-    value: '#4C3F7D',
+    card: { backgroundColor: '#FFF8ED', borderColor: '#F2E0C4' },
+    iconWrap: { backgroundColor: '#FCEEDB' },
+    iconColor: '#B67631',
+    label: '#9A754A',
+    value: '#80572A',
   },
   amber: {
-    card: { backgroundColor: '#FFF8EE', borderColor: '#F2E0BC' },
-    iconWrap: { backgroundColor: '#FCEED3' },
-    iconColor: '#C68A1A',
-    label: '#957448',
-    value: '#76541E',
+    card: { backgroundColor: '#FFF4F2', borderColor: '#F2D9D3' },
+    iconWrap: { backgroundColor: '#FCE5E0' },
+    iconColor: '#C0634F',
+    label: '#9E665D',
+    value: '#7D463F',
   },
 };
 
 const quickTones = {
   sky: {
-    card: { backgroundColor: '#F7FBFF', borderColor: '#DCEAF8' },
-    iconWrap: { backgroundColor: '#E8F2FD' },
-    iconColor: '#3173AF',
+    card: { backgroundColor: '#F7FBF8', borderColor: '#DCE9E0' },
+    iconWrap: { backgroundColor: '#E8F3EC' },
+    iconColor: '#1F7A63',
   },
   mint: {
-    card: { backgroundColor: '#F4FCF8', borderColor: '#D6EEE0' },
-    iconWrap: { backgroundColor: '#E4F8EE' },
-    iconColor: '#2B9B74',
+    card: { backgroundColor: '#FCFAF5', borderColor: '#EEE5D6' },
+    iconWrap: { backgroundColor: '#F6EDDF' },
+    iconColor: '#9D6F32',
   },
   amber: {
-    card: { backgroundColor: '#FFF9F0', borderColor: '#F2E0BD' },
-    iconWrap: { backgroundColor: '#FCEFD8' },
-    iconColor: '#C58A20',
+    card: { backgroundColor: '#F3FAF6', borderColor: '#DCECDF' },
+    iconWrap: { backgroundColor: '#E5F3EA' },
+    iconColor: '#2F866B',
   },
   violet: {
-    card: { backgroundColor: '#FAF8FF', borderColor: '#E6DDF9' },
-    iconWrap: { backgroundColor: '#EEE8FD' },
-    iconColor: '#7758C6',
+    card: { backgroundColor: '#FFF5F2', borderColor: '#F1DDD7' },
+    iconWrap: { backgroundColor: '#F9E6E1' },
+    iconColor: '#B6604D',
   },
 };
 
 const styles = StyleSheet.create({
   heroCard: {
-    backgroundColor: '#EEF6FD',
-    borderColor: '#D8E6F4',
+    backgroundColor: '#EDF6F1',
+    borderColor: '#D6E6DD',
     gap: 10,
     overflow: 'hidden',
     position: 'relative',
@@ -390,7 +408,7 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 999,
-    backgroundColor: 'rgba(124, 182, 245, 0.18)',
+    backgroundColor: 'rgba(31, 122, 99, 0.18)',
   },
   heroGlowB: {
     position: 'absolute',
@@ -399,7 +417,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 999,
-    backgroundColor: 'rgba(78, 206, 163, 0.14)',
+    backgroundColor: 'rgba(228, 139, 63, 0.14)',
   },
   heroHeader: {
     flexDirection: 'row',
@@ -407,19 +425,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   heroEyebrow: {
-    color: '#4C7695',
+    color: '#5A7B70',
     fontSize: 12,
     fontWeight: '700',
   },
   heroTitle: {
     marginTop: 1,
-    color: '#153B57',
+    color: '#204E41',
     fontSize: 21,
     fontWeight: '700',
   },
   heroSubtitle: {
     marginTop: 3,
-    color: '#68879D',
+    color: '#5E7C73',
     fontSize: 12,
     lineHeight: 17,
   },
@@ -511,52 +529,55 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
+    justifyContent: 'space-between',
   },
   statCard: {
-    width: '47%',
-    minHeight: 86,
-    borderRadius: 16,
+    width: '48.5%',
+    minHeight: 62,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
     justifyContent: 'space-between',
     gap: 6,
   },
   statTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 5,
   },
   statIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
+    flexShrink: 1,
   },
   statValue: {
     fontWeight: '700',
-    fontSize: 23,
+    fontSize: 20,
+    lineHeight: 22,
   },
-  sectionCard: {
+  SectionCard: {
     gap: 10,
   },
-  sectionHeader: {
+  SectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
-  sectionTitle: {
+  SectionTitle: {
     color: PetCareTheme.colors.text,
     fontSize: 15,
     fontWeight: '700',
   },
-  sectionSubtle: {
+  SectionSubtle: {
     color: PetCareTheme.colors.textSoft,
     fontSize: 11,
     fontWeight: '700',
@@ -687,4 +708,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+
+
+
 

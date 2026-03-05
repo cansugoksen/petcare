@@ -11,19 +11,24 @@ export function Screen({ title, subtitle, scroll = true, right, children, conten
         keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
         automaticallyAdjustKeyboardInsets: true,
         contentInsetAdjustmentBehavior: 'automatic',
+        contentContainerStyle: [styles.content, contentStyle],
       }
-    : {};
+    : {
+        style: [styles.content, contentStyle],
+      };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View pointerEvents="none" style={styles.backgroundWrap}>
+        <View style={styles.bgOrbA} />
+        <View style={styles.bgOrbB} />
+        <View style={styles.bgOrbC} />
+      </View>
       <KeyboardAvoidingView
         style={styles.keyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 6 : 0}>
-        <Wrapper
-          style={styles.wrapper}
-          contentContainerStyle={[styles.content, contentStyle]}
-          {...wrapperProps}>
+        <Wrapper style={styles.wrapper} {...wrapperProps}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -68,12 +73,15 @@ export function Field({ label, value, onChangeText, placeholder, multiline, keyb
   );
 }
 
-export function Button({ title, onPress, variant = 'primary', disabled, loading, style }) {
+export function Button({ title, onPress, variant = 'primary', disabled, loading, style, accessibilityLabel }) {
   const variantStyles = buttonVariants[variant] || buttonVariants.primary;
   return (
     <Pressable
       disabled={disabled || loading}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      hitSlop={6}
       style={({ pressed }) => [
         styles.buttonBase,
         variantStyles.button,
@@ -121,11 +129,11 @@ const buttonVariants = {
     button: {
       backgroundColor: PetCareTheme.colors.primary,
       borderColor: PetCareTheme.colors.primaryDark,
-      shadowColor: '#145A50',
-      shadowOpacity: 0.16,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 4 },
-      elevation: 2,
+      shadowColor: PetCareTheme.colors.primaryDark,
+      shadowOpacity: 0.22,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 4,
     },
     text: {
       color: '#fff',
@@ -135,6 +143,11 @@ const buttonVariants = {
     button: {
       backgroundColor: PetCareTheme.colors.bgSoft,
       borderColor: PetCareTheme.colors.borderStrong,
+      shadowColor: '#2C4F45',
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 1,
     },
     text: {
       color: PetCareTheme.colors.text,
@@ -142,8 +155,8 @@ const buttonVariants = {
   },
   danger: {
     button: {
-      backgroundColor: '#FFF1F3',
-      borderColor: '#F2C7CE',
+      backgroundColor: '#FFF2F4',
+      borderColor: '#F4CCD3',
     },
     text: {
       color: PetCareTheme.colors.danger,
@@ -154,17 +167,17 @@ const buttonVariants = {
 const chipTones = {
   default: {
     bg: { backgroundColor: PetCareTheme.colors.chipBg },
-    border: { borderColor: '#DDE8EF' },
+    border: { borderColor: PetCareTheme.colors.border },
     text: { color: PetCareTheme.colors.textMuted },
   },
   primary: {
     bg: { backgroundColor: PetCareTheme.colors.primarySoft },
-    border: { borderColor: '#CFEAE1' },
+    border: { borderColor: '#C4DCF6' },
     text: { color: PetCareTheme.colors.primary },
   },
   warning: {
-    bg: { backgroundColor: '#FFF1D6' },
-    border: { borderColor: '#F2DFC0' },
+    bg: { backgroundColor: '#FFF3DE' },
+    border: { borderColor: '#F1DFC0' },
     text: { color: PetCareTheme.colors.warning },
   },
 };
@@ -174,6 +187,37 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PetCareTheme.colors.bg,
   },
+  backgroundWrap: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: 'hidden',
+  },
+  bgOrbA: {
+    position: 'absolute',
+    top: -96,
+    left: -52,
+    width: 240,
+    height: 240,
+    borderRadius: 999,
+    backgroundColor: 'rgba(68, 153, 126, 0.18)',
+  },
+  bgOrbB: {
+    position: 'absolute',
+    top: 62,
+    right: -76,
+    width: 286,
+    height: 286,
+    borderRadius: 999,
+    backgroundColor: 'rgba(228, 139, 63, 0.14)',
+  },
+  bgOrbC: {
+    position: 'absolute',
+    bottom: -120,
+    left: 42,
+    width: 210,
+    height: 210,
+    borderRadius: 999,
+    backgroundColor: 'rgba(134, 169, 154, 0.15)',
+  },
   wrapper: {
     flex: 1,
   },
@@ -181,28 +225,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingTop: 14,
-    paddingBottom: 36,
+    paddingBottom: 44,
     gap: 14,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    marginBottom: 2,
+    marginBottom: 6,
   },
   title: {
-    fontSize: 29,
-    fontWeight: '700',
+    fontSize: 31,
+    fontWeight: '800',
     color: PetCareTheme.colors.text,
-    letterSpacing: -0.3,
+    letterSpacing: -0.6,
   },
   subtitle: {
     marginTop: 4,
-    fontSize: 13,
+    fontSize: 14,
     color: PetCareTheme.colors.textMuted,
-    lineHeight: 19,
+    lineHeight: 21,
     maxWidth: '96%',
   },
   card: {
@@ -210,13 +254,13 @@ const styles = StyleSheet.create({
     borderRadius: PetCareTheme.radius.lg,
     borderWidth: 1,
     borderColor: PetCareTheme.colors.border,
-    padding: 14,
-    gap: 10,
-    shadowColor: '#132A39',
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
+    padding: 16,
+    gap: 11,
+    shadowColor: '#143E34',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 3,
   },
   row: {
     flexDirection: 'row',
@@ -228,17 +272,17 @@ const styles = StyleSheet.create({
   },
   label: {
     color: PetCareTheme.colors.text,
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 13,
   },
   input: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: PetCareTheme.radius.md,
     borderWidth: 1,
     borderColor: PetCareTheme.colors.borderStrong,
-    backgroundColor: '#FBFDFF',
-    paddingHorizontal: 13,
-    paddingVertical: 10,
+    backgroundColor: '#FDFEFC',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     color: PetCareTheme.colors.text,
     fontSize: 14,
   },
@@ -247,15 +291,15 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   buttonBase: {
-    minHeight: 47,
+    minHeight: 48,
     borderRadius: PetCareTheme.radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
   },
   buttonText: {
-    fontWeight: '700',
+    fontWeight: '800',
     fontSize: 13,
     letterSpacing: 0.1,
   },
@@ -263,11 +307,11 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   buttonPressed: {
-    opacity: 0.85,
+    opacity: 0.88,
   },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
     alignSelf: 'flex-start',
@@ -278,7 +322,7 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     alignItems: 'flex-start',
-    backgroundColor: '#FBFDFF',
+    backgroundColor: '#F8FCF8',
   },
   emptyTitle: {
     fontSize: 16,
@@ -296,3 +340,5 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
+
+

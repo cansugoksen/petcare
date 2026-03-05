@@ -1,14 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/pc/ui';
 import { PetCareTheme } from '@/constants/petcare-theme';
-import { pickImageFromLibrary, uploadSocialPostImage } from '@/lib/media';
+import { pickSocialMediaFromLibrary, uploadSocialPostMedia } from '@/lib/media';
 import { createSocialPost } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+
+function isVideoAsset(asset) {
+  if (!asset) return false;
+  const type = String(asset?.type || '').toLowerCase();
+  const mime = String(asset?.mimeType || '').toLowerCase();
+  const uri = String(asset?.uri || '').toLowerCase();
+  return type === 'video' || mime.startsWith('video/') || /\.(mp4|mov|m4v|webm)(\?|$)/i.test(uri);
+}
 
 export default function NewSocialPostRoute() {
   return (
@@ -20,11 +29,14 @@ export default function NewSocialPostRoute() {
 
 function NewSocialPostScreen() {
   const { user } = useAuth();
-  const [imageUri, setImageUri] = useState('');
+  const [selectedMedia, setSelectedMedia] = useState(null);
   const [caption, setCaption] = useState('');
   const [petName, setPetName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const mediaIsVideo = useMemo(() => isVideoAsset(selectedMedia), [selectedMedia]);
+  const selectedUri = selectedMedia?.uri || '';
 
   const closeScreen = () => {
     if (router.canGoBack()) {
@@ -34,21 +46,19 @@ function NewSocialPostScreen() {
     router.replace('/(tabs)/social');
   };
 
-  const handlePickImage = async () => {
+  const handlePickMedia = async () => {
     try {
-      const asset = await pickImageFromLibrary();
-      if (!asset) {
-        return;
-      }
-      setImageUri(asset.uri);
+      const asset = await pickSocialMediaFromLibrary();
+      if (!asset) return;
+      setSelectedMedia(asset);
     } catch (err) {
-      Alert.alert('Fotograf secilemedi', err.message);
+      Alert.alert('Medya seçilemedi', err?.message || 'Dosya seçilemedi.');
     }
   };
 
   const handleSubmit = async () => {
-    if (!imageUri) {
-      setError('Paylasim icin fotograf secmelisiniz.');
+    if (!selectedUri) {
+      setError('Paylaşım için fotoğraf veya video seçmelisiniz.');
       return;
     }
 
@@ -56,43 +66,64 @@ function NewSocialPostScreen() {
       setSaving(true);
       setError('');
 
-      const uploaded = await uploadSocialPostImage({ uid: user.uid, uri: imageUri });
+      const uploaded = await uploadSocialPostMedia({
+        uid: user.uid,
+        uri: selectedUri,
+        fileName: selectedMedia?.fileName || '',
+        mimeType: selectedMedia?.mimeType || '',
+        mediaType: mediaIsVideo ? 'video' : 'image',
+      });
+
       await createSocialPost(user.uid, {
         ownerName: user?.displayName || user?.email || `Kullanici ${String(user?.uid || '').slice(0, 6)}`,
         ownerPhotoUrl: null,
         petName: petName.trim() || null,
-        imageUrl: uploaded.photoUrl,
-        imagePath: uploaded.photoPath || null,
+        mediaType: mediaIsVideo ? 'video' : 'image',
+        imageUrl: mediaIsVideo ? null : uploaded.photoUrl,
+        imagePath: mediaIsVideo ? null : uploaded.photoPath || null,
+        videoUrl: mediaIsVideo ? uploaded.fileUrl : null,
+        videoPath: mediaIsVideo ? uploaded.filePath || null : null,
+        videoThumbnailUrl: null,
         caption: caption.trim() || '',
       });
 
-      Alert.alert('Basarili', 'Paylasim olusturuldu.');
+      Alert.alert('Başarılı', 'Paylaşım oluşturuldu.');
       router.replace('/(tabs)/social');
     } catch (err) {
-      setError(err?.message || 'Paylasim olusturulamadi.');
+      setError(err?.message || 'Paylaşım oluşturulamadı.');
     } finally {
       setSaving(false);
     }
   };
 
-  const ownerLabel = user?.displayName || user?.email || 'PetCare Kullanicisi';
+  const ownerLabel = user?.displayName || user?.email || 'PetCare Kullanıcısı';
   const ownerBadgeText = (user?.displayName || user?.email || 'P').slice(0, 1).toUpperCase();
 
   return (
-    <Screen title="Paylasim Olustur" subtitle="Pet fotografinizi sosyal alanda paylasin" scroll>
+    <Screen title="Paylaşım Oluştur" subtitle="Pet fotoğrafınızı veya videonuzu paylaşın" scroll>
       <Card>
-        <Text style={styles.label}>Fotograf</Text>
-        <Pressable onPress={handlePickImage} style={styles.imagePickerBox}>
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.imagePreview} contentFit="cover" />
+        <Text style={styles.label}>Medya</Text>
+        <Pressable onPress={handlePickMedia} style={styles.mediaPickerBox}>
+          {selectedUri && !mediaIsVideo ? (
+            <Image source={{ uri: selectedUri }} style={styles.mediaPreview} contentFit="cover" />
+          ) : selectedUri && mediaIsVideo ? (
+            <View style={styles.videoPlaceholder}>
+              <View style={styles.videoIconWrap}>
+                <MaterialIcons name="play-arrow" size={28} color="#FFFFFF" />
+              </View>
+              <Text style={styles.videoPlaceholderTitle}>Video seçildi</Text>
+              <Text style={styles.videoPlaceholderText} numberOfLines={1}>
+                {selectedMedia?.fileName || 'Video'}
+              </Text>
+            </View>
           ) : (
             <View style={styles.placeholderWrap}>
-              <Text style={styles.placeholderTitle}>Fotograf sec</Text>
-              <Text style={styles.placeholderText}>Pet paylasiminiz icin bir gorsel secin</Text>
+              <Text style={styles.placeholderTitle}>Fotoğraf veya video seç</Text>
+              <Text style={styles.placeholderText}>Paylaşım için galeriden medya ekleyin</Text>
             </View>
           )}
         </Pressable>
-        <Button title="Galeriden Sec" variant="secondary" onPress={handlePickImage} />
+        <Button title="Galeriden Seç" variant="secondary" onPress={handlePickMedia} />
       </Card>
 
       <Card>
@@ -101,31 +132,31 @@ function NewSocialPostScreen() {
             <Text style={styles.ownerPreviewBadgeText}>{ownerBadgeText}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.ownerPreviewTitle}>Paylasim sahibi</Text>
+            <Text style={styles.ownerPreviewTitle}>Paylaşım sahibi</Text>
             <Text style={styles.ownerPreviewValue}>{ownerLabel}</Text>
           </View>
         </View>
 
         <Field
-          label="Pet adi (opsiyonel)"
+          label="Pet adı (opsiyonel)"
           value={petName}
           onChangeText={setPetName}
-          placeholder="Orn. Minnos"
+          placeholder="Örn. Minnoş"
           autoCapitalize="words"
         />
         <Field
-          label="Aciklama"
+          label="Açıklama"
           value={caption}
           onChangeText={setCaption}
-          placeholder="Paylasiminiz hakkinda kisa bir not..."
+          placeholder="Paylaşımınız hakkında kısa bir not..."
           multiline
           autoCapitalize="sentences"
         />
         <ErrorText>{error}</ErrorText>
-        <Text style={styles.helperNotice}>Gorsel Firebase Storage&apos;a yuklenir ve post Firestore&apos;a kaydedilir.</Text>
+        <Text style={styles.helperNotice}>Medya Firebase Storage&apos;a yüklenir ve gönderi Firestore&apos;a kaydedilir.</Text>
         <View style={styles.footerRow}>
-          <Button title="Iptal" variant="secondary" onPress={closeScreen} style={{ flex: 1 }} />
-          <Button title="Paylas" onPress={handleSubmit} loading={saving} style={{ flex: 1 }} />
+          <Button title="İptal" variant="secondary" onPress={closeScreen} style={{ flex: 1 }} />
+          <Button title="Paylaş" onPress={handleSubmit} loading={saving} style={{ flex: 1 }} />
         </View>
       </Card>
     </Screen>
@@ -138,7 +169,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
   },
-  imagePickerBox: {
+  mediaPickerBox: {
     minHeight: 220,
     borderRadius: 16,
     borderWidth: 1,
@@ -148,9 +179,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  imagePreview: {
+  mediaPreview: {
     width: '100%',
     height: 220,
+  },
+  videoPlaceholder: {
+    width: '100%',
+    height: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#1F2D3A',
+    paddingHorizontal: 16,
+  },
+  videoIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoPlaceholderTitle: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  videoPlaceholderText: {
+    color: '#D8E7F3',
+    fontSize: 12,
+    maxWidth: '92%',
   },
   placeholderWrap: {
     alignItems: 'center',

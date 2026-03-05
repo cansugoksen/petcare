@@ -140,12 +140,12 @@ function NearbyScreen() {
       if (!rows.length) {
         setSearchError(
           activeCategory === 'park'
-            ? 'Yakındaki park bulunamadı. Mock liste gösteriliyor.'
-            : 'Yakındaki veteriner bulunamadı. Mock liste gösteriliyor.'
+            ? 'Yakındaki park bulunamadı. Alternatif liste gösteriliyor.'
+            : 'Yakındaki veteriner bulunamadı. Alternatif liste gösteriliyor.'
         );
       }
     } catch (err) {
-      setSearchError(err?.message || 'Canlı arama yapılamadı. Mock liste gösteriliyor.');
+      setSearchError(err?.message || 'Canlı arama yapılamadı. Alternatif liste gösteriliyor.');
       setDataSource('mock');
       setLivePlaces([]);
     } finally {
@@ -245,7 +245,7 @@ function NearbyScreen() {
           />
           <Button
             title={searchBusy ? 'Aranıyor...' : 'Canlı Ara'}
-            variant="secondary"
+            variant="Secondary"
             onPress={runLiveSearch}
             disabled={!coords || searchBusy}
             loading={searchBusy}
@@ -271,8 +271,8 @@ function NearbyScreen() {
       </Card>
 
       <Card>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Filtreler</Text>
+        <View style={styles.SectionHeader}>
+          <Text style={styles.SectionTitle}>Filtreler</Text>
           <Chip label={`${results.length} sonuç`} />
         </View>
 
@@ -326,7 +326,7 @@ function NearbyScreen() {
             <Text style={styles.toggleText}>Gece açık / nöbetçi öncelikli</Text>
             <Button
               title={onlyNightOpen ? 'Açık' : 'Kapalı'}
-              variant={onlyNightOpen ? 'primary' : 'secondary'}
+              variant={onlyNightOpen ? 'primary' : 'Secondary'}
               onPress={() => setOnlyNightOpen((v) => !v)}
               style={styles.smallBtn}
             />
@@ -377,7 +377,7 @@ function NearbyScreen() {
       )}
 
       <Card style={styles.footerCard}>
-        <Text style={styles.sectionTitle}>Yakında gelecek</Text>
+        <Text style={styles.SectionTitle}>Planlanan geliştirmeler</Text>
         <View style={styles.futureList}>
           <Chip label="Gece açık parser iyileştirme" />
           <Chip label="Acil nöbetçi listesi" />
@@ -444,13 +444,13 @@ function NearbyPlaceCard({ item }) {
 
       <View style={styles.actionRow}>
         {!isPark ? (
-          <Button title="Ara" variant="secondary" onPress={handleCall} style={styles.actionBtn} />
+          <Button title="Ara" variant="Secondary" onPress={handleCall} style={styles.actionBtn} />
         ) : null}
         <Button
           title="Yol Tarifi"
           onPress={handleDirections}
           style={!isPark ? styles.actionBtn : undefined}
-          variant={isPark ? 'secondary' : 'primary'}
+          variant={isPark ? 'Secondary' : 'primary'}
         />
       </View>
     </Card>
@@ -544,13 +544,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
   },
-  sectionHeader: {
+  SectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  sectionTitle: {
+  SectionTitle: {
     color: PetCareTheme.colors.text,
     fontSize: 14,
     fontWeight: '700',
@@ -701,3 +701,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 });
+
+
+

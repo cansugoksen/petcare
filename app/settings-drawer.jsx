@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AuthGate } from '@/components/pc/auth-guard';
 import { Chip } from '@/components/pc/ui';
+import { getUserPlan, isPremiumUser } from '@/lib/monetization';
 import { getFirstAccessiblePetId } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -24,6 +25,8 @@ function SettingsDrawerScreen() {
 
   const displayName = userProfile?.displayName || user?.displayName || 'PetCare Kullanıcısı';
   const accountMeta = userProfile?.email || user?.email || 'Hesap oturumu aktif';
+  const premium = isPremiumUser(userProfile);
+  const planLabel = getUserPlan(userProfile) === 'premium' ? 'Premium' : 'Free';
   const avatarLetter = (userProfile?.displayName || user?.displayName || userProfile?.email || user?.email || 'P')
     .slice(0, 2)
     .toUpperCase();
@@ -172,12 +175,48 @@ function SettingsDrawerScreen() {
       },
     },
     {
+      key: 'rewards',
+      icon: 'card-giftcard',
+      label: 'Hediye Puan',
+      onPress: () => {
+        closeDrawer();
+        router.push('/rewards');
+      },
+    },
+    {
+      key: 'premium',
+      icon: 'workspace-premium',
+      label: premium ? 'Premium Plani' : "Premium'a Gec",
+      onPress: () => {
+        closeDrawer();
+        router.push('/premium');
+      },
+    },
+    {
       key: 'ai',
       icon: 'auto-awesome',
       label: 'AI Asistan',
       onPress: () => {
         closeDrawer();
         router.push('/ai');
+      },
+    },
+    {
+      key: 'legal-center',
+      icon: 'gavel',
+      label: 'Yasal ve Politikalar',
+      onPress: () => {
+        closeDrawer();
+        router.push('/legal');
+      },
+    },
+    {
+      key: 'release-readiness',
+      icon: 'verified-user',
+      label: 'Canliya Hazirlik',
+      onPress: () => {
+        closeDrawer();
+        router.push('/release-readiness');
       },
     },
     {
@@ -196,12 +235,21 @@ function SettingsDrawerScreen() {
 
   return (
     <View style={styles.overlay}>
-      <Pressable style={styles.backdrop} onPress={closeDrawer} />
+      <Pressable
+        style={styles.backdrop}
+        onPress={closeDrawer}
+        accessibilityRole="button"
+        accessibilityLabel="Menüyü kapat"
+        hitSlop={8}
+      />
 
       <SafeAreaView style={styles.panel} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Pressable
             onPress={openProfileAccount}
+            accessibilityRole="button"
+            accessibilityLabel="Profil ve hesap ayarlarını aç"
+            hitSlop={8}
             style={({ pressed }) => [styles.accountIdentity, pressed && { opacity: 0.9 }]}>
             <View style={styles.avatarCircle}>
               <Text style={styles.avatarText}>{avatarLetter}</Text>
@@ -220,25 +268,33 @@ function SettingsDrawerScreen() {
             </View>
           </Pressable>
 
-          <Pressable onPress={closeDrawer} style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.82 }]}>
+          <Pressable
+            onPress={closeDrawer}
+            accessibilityRole="button"
+            accessibilityLabel="Menüyü kapat"
+            hitSlop={8}
+            style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.82 }]}>
             <MaterialIcons name="close" size={22} color="#D5DFEC" />
           </Pressable>
         </View>
 
         <View style={styles.headerStatusRow}>
-          <Chip label="Hesaplı" tone="primary" />
+          <Chip label={planLabel} tone={premium ? 'warning' : 'primary'} />
           <Text style={styles.versionText}>PetCare MVP</Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <SectionDivider />
 
-          <Text style={styles.sectionLabel}>Evcil Hayvanlarınız</Text>
+          <Text style={styles.SectionLabel}>Evcil Hayvanlarınız</Text>
           <Pressable
             onPress={() => {
               closeDrawer();
               router.push('/pets/new');
             }}
+            accessibilityRole="button"
+            accessibilityLabel="Yeni evcil hayvan ekle"
+            hitSlop={8}
             style={({ pressed }) => [styles.addPetCard, pressed && { opacity: 0.9 }]}>
             <View style={styles.addPetCircle}>
               <MaterialIcons name="add" size={30} color="#D8E4F0" />
@@ -299,8 +355,13 @@ function SettingsDrawerScreen() {
 
 function MenuRow({ icon, label, onPress, danger }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}>
-      <MaterialIcons name={icon} size={24} color={danger ? '#FF8F98' : '#E8EEF6'} style={{ width: 30 }} />
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}>
+      <MaterialIcons name={icon} size={24} color={danger ? '#D46A73' : '#8B7C6E'} style={{ width: 30 }} />
       <Text style={[styles.menuRowText, danger && styles.menuRowTextDanger]} numberOfLines={1}>
         {label}
       </Text>
@@ -315,7 +376,7 @@ function SectionDivider() {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(8, 14, 22, 0.38)',
+    backgroundColor: 'rgba(17, 38, 33, 0.28)',
     flexDirection: 'row',
     justifyContent: 'flex-start',
   },
@@ -325,13 +386,15 @@ const styles = StyleSheet.create({
   panel: {
     width: '88%',
     maxWidth: 430,
-    backgroundColor: '#273246',
+    backgroundColor: '#F3F6F2',
     borderTopRightRadius: 22,
     borderBottomRightRadius: 22,
     overflow: 'hidden',
-    shadowColor: '#000',
+    borderRightWidth: 1,
+    borderRightColor: '#D6E2D8',
+    shadowColor: '#17382F',
     shadowOpacity: 0.22,
-    shadowRadius: 18,
+    shadowRadius: 22,
     shadowOffset: { width: 6, height: 0 },
     elevation: 12,
   },
@@ -354,7 +417,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFB126',
+    backgroundColor: '#1F7A63',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -364,17 +427,17 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   greeting: {
-    color: '#C8D3E0',
+    color: '#5E786F',
     fontSize: 12,
   },
   nameText: {
-    color: '#F4F7FB',
+    color: '#234E42',
     fontSize: 16,
     fontWeight: '700',
     marginTop: 1,
   },
   metaText: {
-    color: '#AEBBCC',
+    color: '#69857B',
     fontSize: 11,
     marginTop: 2,
   },
@@ -384,7 +447,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: '#E5EEE8',
   },
   closeBtn: {
     width: 36,
@@ -392,7 +455,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: '#E5EEE8',
   },
   headerStatusRow: {
     flexDirection: 'row',
@@ -403,7 +466,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   versionText: {
-    color: '#9FB0C3',
+    color: '#6B857C',
     fontSize: 11,
     fontWeight: '600',
   },
@@ -414,11 +477,11 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(210, 222, 238, 0.18)',
+    backgroundColor: '#D3DFD4',
     marginVertical: 6,
   },
-  sectionLabel: {
-    color: '#E8EEF6',
+  SectionLabel: {
+    color: '#274F43',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -433,13 +496,13 @@ const styles = StyleSheet.create({
     height: 86,
     borderRadius: 43,
     borderWidth: 2,
-    borderColor: '#A8B8CC',
-    backgroundColor: '#1F2939',
+    borderColor: '#BCD4C7',
+    backgroundColor: '#E8F2EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
   addPetText: {
-    color: '#E8EEF6',
+    color: '#3D5F54',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -458,18 +521,23 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   menuRowPressed: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: '#E7EFEA',
   },
   menuRowText: {
-    color: '#F0F4FA',
+    color: '#2A5044',
     fontSize: 15,
     fontWeight: '500',
     flex: 1,
   },
   menuRowTextDanger: {
-    color: '#FFD4D8',
+    color: '#A84B56',
   },
 });
+
+
+
+
+
 
 
 

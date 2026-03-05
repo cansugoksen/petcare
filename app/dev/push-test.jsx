@@ -59,7 +59,7 @@ function DevPushTestScreen() {
     <Screen
       title="Push Test (Geliştirici)"
       subtitle="Token kaydı ve push test hazırlık kontrolü"
-      right={<Button title="Kapat" variant="secondary" onPress={() => router.back()} />}>
+      right={<Button title="Kapat" variant="Secondary" onPress={() => router.back()} />}>
       <Card>
         <Text style={{ fontWeight: '700' }}>Cihaz Tokeni</Text>
         <Text>UID: {user?.uid || '-'}</Text>
@@ -98,3 +98,6 @@ function DevPushTestScreen() {
     </Screen>
   );
 }
+
+
+

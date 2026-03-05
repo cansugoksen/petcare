@@ -9,8 +9,9 @@ import {
 } from 'firebase/auth';
 
 import { auth } from '@/lib/firebase';
+import { captureError, setErrorMonitoringUser } from '@/lib/error-monitoring';
 import { migrateLocalDataToFirestore } from '@/lib/local-data-migration';
-import { ensureUserDoc, subscribeUserDoc } from '@/lib/petcare-db';
+import { ensureUserDoc, flushPendingDataSync, subscribeUserDoc } from '@/lib/petcare-db';
 
 const AuthContext = createContext({
   user: null,
@@ -36,6 +37,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
+    let syncTimer = null;
 
     let profileUnsubscribe = () => {};
 
@@ -43,9 +45,14 @@ export function AuthProvider({ children }) {
       if (cancelled) {
         return;
       }
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
+      }
 
       profileUnsubscribe?.();
       setUser(nextUser);
+      setErrorMonitoringUser(nextUser?.uid || null);
       setUserProfile(null);
       setProfileLoading(!!nextUser?.uid);
 
@@ -78,15 +85,26 @@ export function AuthProvider({ children }) {
             (err) => {
               if (cancelled) return;
               setError(err);
+              captureError(err, { source: 'auth.subscribeUserDoc' });
               setProfileLoading(false);
             }
           );
+
+          flushPendingDataSync(nextUser.uid).catch(() => {});
+          syncTimer = setInterval(() => {
+            flushPendingDataSync(nextUser.uid).catch(() => {});
+          }, 30000);
         } catch (err) {
           setError(err);
+          captureError(err, { source: 'auth.onAuthStateChanged.ensureUserDoc' });
           setProfileLoading(false);
         }
       } else {
         setProfileLoading(false);
+        if (syncTimer) {
+          clearInterval(syncTimer);
+          syncTimer = null;
+        }
       }
 
       setInitializing(false);
@@ -94,6 +112,7 @@ export function AuthProvider({ children }) {
 
     return () => {
       cancelled = true;
+      if (syncTimer) clearInterval(syncTimer);
       profileUnsubscribe?.();
       unsubscribe();
     };
@@ -111,6 +130,9 @@ export function AuthProvider({ children }) {
         isAnonymous: !!result.user.isAnonymous,
       });
       return result.user;
+    } catch (err) {
+      captureError(err, { source: 'auth.signInWithEmail' });
+      throw err;
     } finally {
       setAuthBusy(false);
     }
@@ -137,6 +159,9 @@ export function AuthProvider({ children }) {
       });
 
       return nextUser;
+    } catch (err) {
+      captureError(err, { source: 'auth.signUpWithEmail' });
+      throw err;
     } finally {
       setAuthBusy(false);
     }
@@ -147,6 +172,9 @@ export function AuthProvider({ children }) {
     setError(null);
     try {
       await sendPasswordResetEmail(auth, String(email || '').trim());
+    } catch (err) {
+      captureError(err, { source: 'auth.resetPassword' });
+      throw err;
     } finally {
       setAuthBusy(false);
     }
@@ -157,6 +185,9 @@ export function AuthProvider({ children }) {
     setError(null);
     try {
       await signOut(auth);
+    } catch (err) {
+      captureError(err, { source: 'auth.signOutUser' });
+      throw err;
     } finally {
       setAuthBusy(false);
     }

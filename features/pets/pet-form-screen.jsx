@@ -301,10 +301,10 @@ export function PetFormScreen({ mode = 'create', petId }) {
         </View>
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeaderRow}>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeaderRow}>
           <MaterialIcons name="photo-camera" size={16} color="#5A83A3" />
-          <Text style={styles.sectionTitle}>Fotoğraf</Text>
+          <Text style={styles.SectionTitle}>Fotoğraf</Text>
         </View>
         <Pressable onPress={handlePickPhoto} style={styles.photoBox}>
           {photoUrl ? (
@@ -320,8 +320,8 @@ export function PetFormScreen({ mode = 'create', petId }) {
           )}
         </Pressable>
         <View style={styles.inlineRow}>
-          <Button title="Galeriden Seç" variant="secondary" onPress={handlePickPhoto} style={{ flex: 1 }} />
-          <Button title="Kamera ile Çek" variant="secondary" onPress={handleTakePhoto} style={{ flex: 1 }} />
+          <Button title="Galeriden Seç" variant="Secondary" onPress={handlePickPhoto} style={{ flex: 1 }} />
+          <Button title="Kamera ile Çek" variant="Secondary" onPress={handleTakePhoto} style={{ flex: 1 }} />
         </View>
         <View style={styles.hintChipRow}>
           <MiniInfoChip label="Kare kırpma açık" />
@@ -329,10 +329,10 @@ export function PetFormScreen({ mode = 'create', petId }) {
         </View>
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeaderRow}>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeaderRow}>
           <MaterialIcons name="badge" size={16} color="#5A83A3" />
-          <Text style={styles.sectionTitle}>Temel Profil</Text>
+          <Text style={styles.SectionTitle}>Temel Profil</Text>
         </View>
         <Field
           label="Pet adı"
@@ -363,12 +363,12 @@ export function PetFormScreen({ mode = 'create', petId }) {
         />
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeaderRow}>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeaderRow}>
           <MaterialIcons name="wc" size={16} color="#5A83A3" />
-          <Text style={styles.sectionTitle}>Cinsiyet</Text>
+          <Text style={styles.SectionTitle}>Cinsiyet</Text>
         </View>
-        <Text style={styles.sectionHelper}>Profil kartında ve sağlık kayıtlarında görünür.</Text>
+        <Text style={styles.SectionHelper}>Profil kartında ve sağlık kayıtlarında görünür.</Text>
         <View style={styles.genderBlock}>
           <Label>Cinsiyet</Label>
           <View style={styles.genderRow}>
@@ -385,12 +385,12 @@ export function PetFormScreen({ mode = 'create', petId }) {
         </View>
       </Card>
 
-      <Card style={styles.sectionCard}>
-        <View style={styles.sectionHeaderRow}>
+      <Card style={styles.SectionCard}>
+        <View style={styles.SectionHeaderRow}>
           <MaterialIcons name="monitor-heart" size={16} color="#5A83A3" />
-          <Text style={styles.sectionTitle}>Sağlık Başlangıcı</Text>
+          <Text style={styles.SectionTitle}>Sağlık Başlangıcı</Text>
         </View>
-        <Text style={styles.sectionHelper}>
+        <Text style={styles.SectionHelper}>
           Doğum tarihi ve kilo alanları opsiyoneldir. Daha sonra pet detayından güncelleyebilirsiniz.
         </Text>
         {Platform.OS === 'web' ? (
@@ -410,11 +410,11 @@ export function PetFormScreen({ mode = 'create', petId }) {
             </View>
 
             <View style={styles.inlineRow}>
-              <Button title="Tarih Seç" variant="secondary" onPress={openBirthDatePicker} style={{ flex: 1 }} />
+              <Button title="Tarih Seç" variant="Secondary" onPress={openBirthDatePicker} style={{ flex: 1 }} />
               {birthDateInput ? (
                 <Button
                   title="Temizle"
-                  variant="secondary"
+                  variant="Secondary"
                   onPress={() => setBirthDateInput('')}
                   style={{ flex: 1 }}
                 />
@@ -435,7 +435,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
                 />
                 {Platform.OS === 'ios' ? (
                   <View style={styles.pickerFooterRow}>
-                    <Button title="Vazgeç" variant="secondary" onPress={cancelBirthDatePicker} style={{ flex: 1 }} />
+                    <Button title="Vazgeç" variant="Secondary" onPress={cancelBirthDatePicker} style={{ flex: 1 }} />
                     <Button title="Seç" onPress={confirmBirthDatePicker} style={{ flex: 1 }} />
                   </View>
                 ) : null}
@@ -457,7 +457,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
         </View>
       </Card>
 
-      <Card style={[styles.sectionCard, styles.footerCard]}>
+      <Card style={[styles.SectionCard, styles.footerCard]}>
         <View style={styles.footerInfoRow}>
           <View style={styles.footerInfoIcon}>
             <MaterialIcons name="verified-user" size={14} color="#366A93" />
@@ -468,7 +468,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
         </View>
         <ErrorText>{error}</ErrorText>
         <View style={styles.footerRow}>
-          <Button title="İptal" variant="secondary" onPress={closeForm} style={{ flex: 1 }} />
+          <Button title="İptal" variant="Secondary" onPress={closeForm} style={{ flex: 1 }} />
           <Button
             title={mode === 'create' ? 'Kaydet' : 'Güncelle'}
             onPress={handleSubmit}
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 10,
   },
-  sectionCard: {
+  SectionCard: {
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#E1EBF4',
@@ -725,17 +725,17 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 1,
   },
-  sectionHeaderRow: {
+  SectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  sectionTitle: {
+  SectionTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: PetCareTheme.colors.text,
   },
-  sectionHelper: {
+  SectionHelper: {
     color: '#7A96AD',
     fontSize: 12,
     lineHeight: 17,
@@ -942,4 +942,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+
+
 

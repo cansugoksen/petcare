@@ -33,7 +33,7 @@ const SPECIES_PICKER_CARDS = [
   { key: 'cat', label: 'Kedi' },
   { key: 'dog', label: 'Köpek' },
   { key: 'bird', label: 'Kuş' },
-  { key: 'other', label: 'Diğer', disabled: true },
+  { key: 'other', label: 'Diğer' },
 ];
 
 const BREED_PRESETS = {
@@ -495,7 +495,7 @@ export function PetCreateWizardScreen() {
 
           <View style={styles.successActionCol}>
             <Button title="Pet Detayına Git" onPress={goToSavedPetDetail} />
-            <Button title="Petlerime Dön" variant="secondary" onPress={closeWizard} />
+            <Button title="Petlerime Dön" variant="Secondary" onPress={closeWizard} />
           </View>
         </Card>
       </Screen>
@@ -526,7 +526,7 @@ export function PetCreateWizardScreen() {
         }}>
       {step.key === 'species' ? (
         <Card>
-          <Text style={styles.sectionTitle}>Tür seçimi</Text>
+          <Text style={styles.SectionTitle}>Tür seçimi</Text>
           <View style={styles.speciesWizardGrid}>
             {SPECIES_PICKER_CARDS.map((option) => (
               <SpeciesWizardCard
@@ -534,10 +534,6 @@ export function PetCreateWizardScreen() {
                 option={option}
                 selected={species === option.key}
                 onPress={() => {
-                  if (option.disabled) {
-                    Alert.alert('Yakında', 'Diğer tür desteği yakında eklenecek.');
-                    return;
-                  }
                   setSpecies(option.key);
                   setBreedSelection('');
                   setCustomBreedInput('');
@@ -571,8 +567,8 @@ export function PetCreateWizardScreen() {
 
       {step.key === 'breed' ? (
         <Card>
-          <Text style={styles.sectionTitle}>Cins seçimi</Text>
-          <Text style={styles.sectionHelper}>{getBreedFieldLabel(species)} için bir seçenek belirleyin.</Text>
+          <Text style={styles.SectionTitle}>Cins seçimi</Text>
+          <Text style={styles.SectionHelper}>{getBreedFieldLabel(species)} için bir seçenek belirleyin.</Text>
           <View style={styles.breedGrid}>
             {getBreedOptionsForSpecies(species).map((item) => (
               <BreedOptionCard
@@ -603,8 +599,8 @@ export function PetCreateWizardScreen() {
 
       {step.key === 'gender' ? (
         <Card>
-          <Text style={styles.sectionTitle}>Cinsiyet seçimi</Text>
-          <Text style={styles.sectionHelper}>Profil kartında ve sağlık kayıtlarında görünür.</Text>
+          <Text style={styles.SectionTitle}>Cinsiyet seçimi</Text>
+          <Text style={styles.SectionHelper}>Profil kartında ve sağlık kayıtlarında görünür.</Text>
           <View style={styles.genderStepGrid}>
             {petGenderOptions.map((option) => (
               <GenderStepCard
@@ -649,11 +645,11 @@ export function PetCreateWizardScreen() {
                 </View>
 
                 <View style={styles.inlineActionRow}>
-                  <Button title="Tarih Seç" variant="secondary" onPress={openBirthDatePicker} style={{ flex: 1 }} />
+                  <Button title="Tarih Seç" variant="Secondary" onPress={openBirthDatePicker} style={{ flex: 1 }} />
                   {birthDateInput ? (
                     <Button
                       title="Temizle"
-                      variant="secondary"
+                      variant="Secondary"
                       onPress={() => setBirthDateInput('')}
                       style={{ flex: 1 }}
                     />
@@ -674,7 +670,7 @@ export function PetCreateWizardScreen() {
                     />
                     {Platform.OS === 'ios' ? (
                       <View style={styles.pickerFooterRow}>
-                        <Button title="Vazgeç" variant="secondary" onPress={cancelBirthDatePicker} style={{ flex: 1 }} />
+                        <Button title="Vazgeç" variant="Secondary" onPress={cancelBirthDatePicker} style={{ flex: 1 }} />
                         <Button title="Seç" onPress={confirmBirthDatePicker} style={{ flex: 1 }} />
                       </View>
                     ) : null}
@@ -709,11 +705,11 @@ export function PetCreateWizardScreen() {
                 </View>
 
                 <View style={styles.inlineActionRow}>
-                  <Button title="Tarih Seç" variant="secondary" onPress={openAdoptionDatePicker} style={{ flex: 1 }} />
+                  <Button title="Tarih Seç" variant="Secondary" onPress={openAdoptionDatePicker} style={{ flex: 1 }} />
                   {adoptionDateInput ? (
                     <Button
                       title="Temizle"
-                      variant="secondary"
+                      variant="Secondary"
                       onPress={() => setAdoptionDateInput('')}
                       style={{ flex: 1 }}
                     />
@@ -736,7 +732,7 @@ export function PetCreateWizardScreen() {
                       <View style={styles.pickerFooterRow}>
                         <Button
                           title="Vazgeç"
-                          variant="secondary"
+                          variant="Secondary"
                           onPress={cancelAdoptionDatePicker}
                           style={{ flex: 1 }}
                         />
@@ -774,7 +770,7 @@ export function PetCreateWizardScreen() {
 
       {step.key === 'photo' ? (
         <Card>
-          <Text style={styles.sectionTitle}>Profil fotoğrafı</Text>
+          <Text style={styles.SectionTitle}>Profil fotoğrafı</Text>
           <Pressable onPress={handlePickPhoto} style={styles.photoBox}>
             {photoUrl ? (
               <Image source={{ uri: photoUrl }} style={styles.photo} contentFit="cover" />
@@ -793,8 +789,8 @@ export function PetCreateWizardScreen() {
             <InfoChip label="Profilde gösterilir" tone="blue" />
           </View>
           <View style={styles.photoActionRow}>
-            <Button title="Galeriden Seç" variant="secondary" onPress={handlePickPhoto} style={{ flex: 1 }} />
-            <Button title="Kamera ile Çek" variant="secondary" onPress={handleTakePhoto} style={{ flex: 1 }} />
+            <Button title="Galeriden Seç" variant="Secondary" onPress={handlePickPhoto} style={{ flex: 1 }} />
+            <Button title="Kamera ile Çek" variant="Secondary" onPress={handleTakePhoto} style={{ flex: 1 }} />
           </View>
           <Text style={styles.helperText}>Bu adımı isterseniz boş bırakabilirsiniz.</Text>
         </Card>
@@ -802,7 +798,7 @@ export function PetCreateWizardScreen() {
 
       {step.key === 'summary' ? (
         <Card>
-          <Text style={styles.sectionTitle}>Kaydetmeden önce kontrol edin</Text>
+          <Text style={styles.SectionTitle}>Kaydetmeden önce kontrol edin</Text>
           <View style={styles.summaryJumpRow}>
             <SummaryJumpChip label="Tür" icon="pets" onPress={() => jumpToStep('species')} />
             <SummaryJumpChip label="İsim" icon="drive-file-rename-outline" onPress={() => jumpToStep('name')} />
@@ -855,7 +851,7 @@ export function PetCreateWizardScreen() {
           <Text style={styles.footerHint}>{getCurrentStepValidationError()}</Text>
         ) : null}
         <View style={styles.footerRow}>
-          <Button title={stepIndex === 0 ? 'Vazgeç' : 'Geri'} variant="secondary" onPress={goBack} style={{ flex: 1 }} />
+          <Button title={stepIndex === 0 ? 'Vazgeç' : 'Geri'} variant="Secondary" onPress={goBack} style={{ flex: 1 }} />
           {step.key === 'summary' ? (
             <Button title="Kaydet" onPress={handleSubmit} loading={saving} style={{ flex: 1 }} />
           ) : (
@@ -889,7 +885,7 @@ function SpeciesWizardCard({ option, selected, onPress }) {
 
       <View style={styles.speciesTileFooter}>
         <Text style={[styles.speciesTileLabel, selected && styles.speciesTileLabelSelected]}>{option.label}</Text>
-        {option.disabled ? <Text style={styles.speciesTileSubLabel}>Yakında</Text> : null}
+        {option.disabled ? <Text style={styles.speciesTileSubLabel}>Geliştirme aşamasında</Text> : null}
       </View>
 
       {selected ? (
@@ -1009,7 +1005,7 @@ function getSpeciesCardUi(species) {
       tag: 'Kedi profili',
       tagBg: '#F0F7FF',
       tagColor: '#3A739E',
-      useCase: 'Aşı ve kilo takibini hızlı başlat',
+      uSecase: 'Aşı ve kilo takibini hızlı başlat',
       text: 'Aşı, ilaç ve kilo takibini kedi profiliyle başlatın.',
     };
   }
@@ -1027,8 +1023,26 @@ function getSpeciesCardUi(species) {
       tag: 'Kuş bakımı',
       tagBg: '#FFF8ED',
       tagColor: '#9A6E1F',
-      useCase: 'Bakım rutinleri için ideal başlangıç',
+      uSecase: 'Bakım rutinleri için ideal başlangıç',
       text: 'Kuş bakım rutinlerini ve veteriner kontrollerini yönetin.',
+    };
+  }
+  if (species === 'other') {
+    return {
+      icon: 'paw',
+      bg: '#F3F5F8',
+      color: '#5A6D7E',
+      accent: '#C8D3DC',
+      artBg: '#F7F9FB',
+      artBlob: '#E8EDF2',
+      artGround: '#EDF3EF',
+      decorLeft: 'shape-outline',
+      decorRight: 'star-four-points-outline',
+      tag: 'Genel pet profili',
+      tagBg: '#F0F4F8',
+      tagColor: '#5A6D7E',
+      uSecase: 'Farklı türler için esnek takip',
+      text: 'Türü listede olmayan petler için genel profil akışı.',
     };
   }
   return {
@@ -1044,7 +1058,7 @@ function getSpeciesCardUi(species) {
     tag: 'Köpek takibi',
     tagBg: '#EFFCF5',
     tagColor: '#2D7A60',
-    useCase: 'İlaç ve veteriner planlarını düzenle',
+    uSecase: 'İlaç ve veteriner planlarını düzenle',
     text: 'Köpek sağlığı için hatırlatmaları ve kayıtları düzenleyin.',
   };
 }
@@ -1242,7 +1256,7 @@ const styles = StyleSheet.create({
   stepPillLabelDone: {
     color: '#3F7F68',
   },
-  sectionTitle: {
+  SectionTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: PetCareTheme.colors.text,
@@ -1515,7 +1529,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
   },
-  speciesUseCasePill: {
+  speciesUSecasePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -1527,7 +1541,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  speciesUseCaseText: {
+  speciesUSecaseText: {
     color: '#5B83A3',
     fontSize: 10,
     fontWeight: '600',
@@ -2048,4 +2062,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 });
+
+
+
 

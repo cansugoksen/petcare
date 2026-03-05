@@ -33,13 +33,13 @@ function DevStorageHealthScreen() {
       setSelectedAsset(asset);
       setLastError('');
     } catch (err) {
-      Alert.alert('GÃ¶rsel seÃ§ilemedi', err.message);
+      Alert.alert('Görsel seçilemedi', err.message);
     }
   };
 
   const runPetUploadTest = async () => {
     if (!selectedAsset?.uri) {
-      Alert.alert('Ã–nce gÃ¶rsel seÃ§in', 'Test iÃ§in galeriden bir gÃ¶rsel seÃ§melisiniz.');
+      Alert.alert('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
       return;
     }
 
@@ -49,10 +49,10 @@ function DevStorageHealthScreen() {
       const petId = `debug-${Date.now()}`;
       const result = await uploadPetPhoto({ uid: user.uid, petId, uri: selectedAsset.uri });
       setPetUploadResult({ ...result, petId, testedAt: new Date().toISOString() });
-      Alert.alert('Pet upload testi baÅŸarÄ±lÄ±', 'Firebase Storage yÃ¼kleme tamamlandÄ±.');
+      Alert.alert('Pet upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
     } catch (err) {
       setLastError(err.message || 'Bilinmeyen hata');
-      Alert.alert('Pet upload testi baÅŸarÄ±sÄ±z', err.message);
+      Alert.alert('Pet upload testi başarısız', err.message);
     } finally {
       setBusy('');
     }
@@ -60,7 +60,7 @@ function DevStorageHealthScreen() {
 
   const runSocialUploadTest = async () => {
     if (!selectedAsset?.uri) {
-      Alert.alert('Ã–nce gÃ¶rsel seÃ§in', 'Test iÃ§in galeriden bir gÃ¶rsel seÃ§melisiniz.');
+      Alert.alert('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
       return;
     }
 
@@ -69,10 +69,10 @@ function DevStorageHealthScreen() {
       setLastError('');
       const result = await uploadSocialPostImage({ uid: user.uid, uri: selectedAsset.uri });
       setSocialUploadResult({ ...result, testedAt: new Date().toISOString() });
-      Alert.alert('Sosyal upload testi baÅŸarÄ±lÄ±', 'Firebase Storage yÃ¼kleme tamamlandÄ±.');
+      Alert.alert('Sosyal upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
     } catch (err) {
       setLastError(err.message || 'Bilinmeyen hata');
-      Alert.alert('Sosyal upload testi baÅŸarÄ±sÄ±z', err.message);
+      Alert.alert('Sosyal upload testi başarısız', err.message);
     } finally {
       setBusy('');
     }
@@ -81,22 +81,22 @@ function DevStorageHealthScreen() {
   return (
     <Screen
       title="Storage Health Check"
-      subtitle="Bucket ve upload akÄ±ÅŸÄ±nÄ± hÄ±zlÄ±ca doÄŸrulayÄ±n"
-      right={<Button title="Kapat" variant="secondary" onPress={() => router.back()} />}>
+      subtitle="Bucket ve upload akışını hızlıca doğrulayın"
+      right={<Button title="Kapat" variant="Secondary" onPress={() => router.back()} />}>
       <ScrollView contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
         <Card>
-          <Text style={{ fontWeight: '700' }}>Firebase Storage TanÄ±sÄ±</Text>
+          <Text style={{ fontWeight: '700' }}>Firebase Storage Tanısı</Text>
           <Text>UID: {user?.uid || '-'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Chip label={`${bucketList.length} bucket adayÄ±`} />
-            <Chip label={selectedAsset ? 'GÃ¶rsel seÃ§ili' : 'GÃ¶rsel seÃ§ilmedi'} tone={selectedAsset ? 'primary' : 'warning'} />
+            <Chip label={`${bucketList.length} bucket adayı`} />
+            <Chip label={selectedAsset ? 'Görsel seçili' : 'Görsel seçilmedi'} tone={selectedAsset ? 'primary' : 'warning'} />
           </View>
           <FlatList
             data={bucketList}
             keyExtractor={(bucket) => bucket}
             renderItem={({ item: bucket }) => (
               <Text selectable>
-                â€¢ {bucket}
+                • {bucket}
               </Text>
             )}
             scrollEnabled={false}
@@ -108,11 +108,11 @@ function DevStorageHealthScreen() {
         </Card>
 
         <Card>
-          <Text style={{ fontWeight: '700' }}>Test GÃ¶rseli</Text>
+          <Text style={{ fontWeight: '700' }}>Test Görseli</Text>
           <Text numberOfLines={2} selectable>
             URI: {selectedAsset?.uri || '-'}
           </Text>
-          <Button title="Galeriden GÃ¶rsel SeÃ§" onPress={handlePick} />
+          <Button title="Galeriden Görsel Seç" onPress={handlePick} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button
               title={busy === 'pet' ? 'Test ediliyor...' : 'Pet Upload Testi'}
@@ -123,7 +123,7 @@ function DevStorageHealthScreen() {
             />
             <Button
               title={busy === 'social' ? 'Test ediliyor...' : 'Sosyal Upload Testi'}
-              variant="secondary"
+              variant="Secondary"
               onPress={runSocialUploadTest}
               loading={busy === 'social'}
               disabled={!!busy}
@@ -161,4 +161,7 @@ function DevStorageHealthScreen() {
     </Screen>
   );
 }
+
+
+
 

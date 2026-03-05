@@ -177,3 +177,4 @@ main()
     console.error('Shared pets migration hatası:', err);
     process.exit(1);
   });
+

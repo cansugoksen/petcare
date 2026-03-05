@@ -1,4 +1,4 @@
-# PetCare Optimizasyon Raporu
+?# PetCare Optimizasyon Raporu
 
 Hazırlanma tarihi: 2026-02-28
 Kapsam: `app/`, `features/`, `components/`, `lib/`, `providers/`, `functions/`, `scripts/`
@@ -25,7 +25,7 @@ Etkisi: Güven/kalite algısını düşürüyor, bazı ekranlar profesyonel gör
 Öneri:
 - Tüm kullanıcı metinlerini tek tur UTF-8 temizlikten geçir.
 - Sonrasında metinleri merkezi dosyaya taşı (`i18n` veya `constants/strings-tr.js`).
-- CI kontrolü: mojibake karakterleri için pre-commit tarama (`rg "[ÃÄÅ]"`).
+- CI kontrolü: mojibake karakterleri için pre-commit tarama (`rg --pcre2 "[\\x{00C3}\\x{00C4}\\x{00C5}\\x{FFFD}]"`).
 
 ### 2) `app/pets/[petId].jsx` aşırı büyük ve çok sorumluluklu
 Boyut: ~63KB, tek dosyada birden fazla modül (timeline, reminders, weights, logs, expenses, album).
@@ -37,7 +37,7 @@ Risk:
 
 Öneri:
 - Dosyayı feature tabanlı parçalara böl:
-  - `features/pet-detail/sections/TimelineSection.jsx`
+  - `features/pet-detail/Sections/TimelineSection.jsx`
   - `.../RemindersSection.jsx`
   - `.../ExpensesSection.jsx`
   - `.../AlbumSection.jsx`
@@ -148,7 +148,7 @@ Durum:
 
 ## Orta vadeli (3-5 gün)
 1. `petcare-db.js` modüler bölünme.
-2. `pet detail` ekranının section component’lere ayrılması.
+2. `pet detail` ekranının Section component’lere ayrılması.
 3. Ortak loading/skeleton sistemi.
 
 ## Uzun vadeli (1-2 sprint)
@@ -186,3 +186,5 @@ Durum:
 
 ## Not
 Bu rapor kod tabanındaki mevcut durum üzerinden hazırlanmıştır. Önce P0/P1 maddeleri uygulanırsa hem kullanıcı algısı hem geliştirme hızı belirgin iyileşir.
+
+

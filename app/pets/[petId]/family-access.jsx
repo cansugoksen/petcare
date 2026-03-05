@@ -16,8 +16,8 @@ import {
 import { useAuth } from '@/providers/auth-provider';
 
 const ROLE_OPTIONS = [
-  { key: 'family', label: 'Family', hint: 'DÃ¼zenleyebilir' },
-  { key: 'viewer', label: 'Viewer', hint: 'Sadece gÃ¶rÃ¼ntÃ¼ler' },
+  { key: 'family', label: 'Family', hint: 'Düzenleyebilir' },
+  { key: 'viewer', label: 'Viewer', hint: 'Sadece görüntüler' },
 ];
 
 export default function FamilyAccessRoute() {
@@ -62,7 +62,7 @@ function FamilyAccessScreen({ petId }) {
 
   const handleCreateInvite = async () => {
     if (!isSharedReady) {
-      Alert.alert('Shared pet hazÄ±r deÄŸil', 'Bu pet henÃ¼z shared modele taÅŸÄ±nmamÄ±ÅŸ gÃ¶rÃ¼nÃ¼yor. Ã–nce migration Ã§alÄ±ÅŸtÄ±rÄ±n.');
+      Alert.alert('Shared pet hazır değil', 'Bu pet henüz shared modele taşınmamış görünüyor. Önce migration çalıştırın.');
       return;
     }
 
@@ -75,9 +75,9 @@ function FamilyAccessScreen({ petId }) {
         role: inviteRole,
       });
       setGeneratedCode(res.code);
-      Alert.alert('Davet kodu oluÅŸturuldu', `Kod: ${res.code}`);
+      Alert.alert('Davet kodu oluşturuldu', `Kod: ${res.code}`);
     } catch (err) {
-      setError(err.message || 'Davet kodu oluÅŸturulamadÄ±.');
+      setError(err.message || 'Davet kodu oluşturulamadı.');
     } finally {
       setBusyAction('');
     }
@@ -97,10 +97,10 @@ function FamilyAccessScreen({ petId }) {
         inviteCode: inviteCodeInput,
         displayName: user.displayName || null,
       });
-      Alert.alert('KatÄ±lÄ±m baÅŸarÄ±lÄ±', 'Pet eriÅŸimi hesabÄ±nÄ±za eklendi.');
+      Alert.alert('Katılım başarılı', 'Pet erişimi hesabınıza eklendi.');
       setInviteCodeInput('');
     } catch (err) {
-      setError(err.message || 'Davet kodu kullanÄ±lamadÄ±.');
+      setError(err.message || 'Davet kodu kullanılamadı.');
     } finally {
       setBusyAction('');
     }
@@ -108,17 +108,17 @@ function FamilyAccessScreen({ petId }) {
 
   return (
     <Screen
-      title="Aile & EriÅŸim"
-      subtitle={`${petName} iÃ§in ortak sahiplik ve davet yÃ¶netimi`}
+      title="Aile & Erişim"
+      subtitle={`${petName} için ortak sahiplik ve davet yönetimi`}
       right={<Button title="Kapat" variant="secondary" onPress={() => router.back()} />}>
       <Card>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Ãœyeler</Text>
-          <Chip label={`${members.length} kiÅŸi`} />
+          <Text style={styles.sectionTitle}>Üyeler</Text>
+          <Chip label={`${members.length} kişi`} />
         </View>
 
         {members.length === 0 ? (
-          <Text style={styles.emptyText}>HenÃ¼z Ã¼ye gÃ¶rÃ¼nmÃ¼yor. Migration sonrasÄ± owner Ã¼yesi burada listelenir.</Text>
+          <Text style={styles.emptyText}>Henüz üye görünmüyor. Migration sonrası owner üyesi burada listelenir.</Text>
         ) : (
           <FlatList
             data={members}
@@ -153,11 +153,11 @@ function FamilyAccessScreen({ petId }) {
 
       <Card>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Davet Kodu OluÅŸtur</Text>
+          <Text style={styles.sectionTitle}>Davet Kodu Oluştur</Text>
           <MaterialIcons name="group-add" size={18} color="#5C7D92" />
         </View>
 
-        <Text style={styles.helperText}>Owner rolÃ¼ndeki kullanÄ±cÄ±lar family veya viewer davet kodu oluÅŸturabilir.</Text>
+        <Text style={styles.helperText}>Owner rolündeki kullanıcılar family veya viewer davet kodu oluşturabilir.</Text>
 
         <View style={styles.roleOptionWrap}>
           {ROLE_OPTIONS.map((role) => {
@@ -180,7 +180,7 @@ function FamilyAccessScreen({ petId }) {
 
         {generatedCode ? (
           <View style={styles.codeBox}>
-            <Text style={styles.codeLabel}>Son oluÅŸturulan kod</Text>
+            <Text style={styles.codeLabel}>Son oluşturulan kod</Text>
             <Text selectable style={styles.codeText}>
               {generatedCode}
             </Text>
@@ -188,7 +188,7 @@ function FamilyAccessScreen({ petId }) {
         ) : null}
 
         <Button
-          title={busyAction === 'createInvite' ? 'Kod oluÅŸturuluyor...' : 'Davet Kodu OluÅŸtur'}
+          title={busyAction === 'createInvite' ? 'Kod oluşturuluyor...' : 'Davet Kodu Oluştur'}
           onPress={handleCreateInvite}
           loading={busyAction === 'createInvite'}
           disabled={busyAction === 'joinInvite'}
@@ -197,18 +197,18 @@ function FamilyAccessScreen({ petId }) {
 
       <Card>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Davet Koduyla KatÄ±l</Text>
+          <Text style={styles.sectionTitle}>Davet Koduyla Katıl</Text>
           <MaterialIcons name="vpn-key" size={18} color="#5C7D92" />
         </View>
         <Field
           label="Davet kodu"
           value={inviteCodeInput}
           onChangeText={(v) => setInviteCodeInput(v.toUpperCase())}
-          placeholder="Ã–rn. AB12CD34"
+          placeholder="Örn. AB12CD34"
           autoCapitalize="characters"
         />
         <Button
-          title={busyAction === 'joinInvite' ? 'KatÄ±lÄ±m kontrol ediliyor...' : 'Koda KatÄ±l'}
+          title={busyAction === 'joinInvite' ? 'Katılım kontrol ediliyor...' : 'Koda Katıl'}
           variant="secondary"
           onPress={handleJoinByCode}
           loading={busyAction === 'joinInvite'}
@@ -349,4 +349,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
   },
 });
+
+
 

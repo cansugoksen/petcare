@@ -176,7 +176,7 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
           </View>
         </View>
 
-        <View style={styles.sectionPanel}>
+        <View style={styles.SectionPanel}>
           <Text style={styles.panelTitle}>Temel Bilgiler</Text>
           <Field
             label="Başlık"
@@ -195,7 +195,7 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
         </View>
 
         {Platform.OS === 'web' ? (
-          <View style={styles.sectionPanel}>
+          <View style={styles.SectionPanel}>
             <Text style={styles.panelTitle}>Tarih ve Saat</Text>
             <Field
               label="Tarih (YYYY-AA-GG SS:dd)"
@@ -205,7 +205,7 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
             />
           </View>
         ) : (
-          <View style={[styles.sectionPanel, styles.dateTimeFieldWrap]}>
+          <View style={[styles.SectionPanel, styles.dateTimeFieldWrap]}>
             <Text style={styles.panelTitle}>Tarih ve Saat</Text>
             <Label>Tarih ve saat</Label>
             <Pressable onPress={() => setShowDueDatePicker(true)} style={({ pressed }) => [styles.datePickerTrigger, pressed && { opacity: 0.92 }]}>
@@ -213,8 +213,8 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
             </Pressable>
 
             <View style={styles.inlineActions}>
-              <Button title="Tarih Seç" variant="secondary" onPress={() => setShowDueDatePicker(true)} style={{ flex: 1 }} />
-              <Button title="Saat Seç" variant="secondary" onPress={() => setShowDueTimePicker(true)} style={{ flex: 1 }} />
+              <Button title="Tarih Seç" variant="Secondary" onPress={() => setShowDueDatePicker(true)} style={{ flex: 1 }} />
+              <Button title="Saat Seç" variant="Secondary" onPress={() => setShowDueTimePicker(true)} style={{ flex: 1 }} />
             </View>
 
             {showDueDatePicker ? (
@@ -227,7 +227,7 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
                   textColor={PetCareTheme.colors.text}
                 />
                 {Platform.OS === 'ios' ? (
-                  <Button title="Tarih Seçiciyi Kapat" variant="secondary" onPress={() => setShowDueDatePicker(false)} />
+                  <Button title="Tarih Seçiciyi Kapat" variant="Secondary" onPress={() => setShowDueDatePicker(false)} />
                 ) : null}
               </View>
             ) : null}
@@ -242,14 +242,14 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
                   textColor={PetCareTheme.colors.text}
                 />
                 {Platform.OS === 'ios' ? (
-                  <Button title="Saat Seçiciyi Kapat" variant="secondary" onPress={() => setShowDueTimePicker(false)} />
+                  <Button title="Saat Seçiciyi Kapat" variant="Secondary" onPress={() => setShowDueTimePicker(false)} />
                 ) : null}
               </View>
             ) : null}
           </View>
         )}
 
-        <View style={styles.sectionPanel}>
+        <View style={styles.SectionPanel}>
           <Text style={styles.panelTitle}>Tekrar ve Durum</Text>
           <Text style={styles.label}>Tekrar</Text>
           <View style={styles.grid}>
@@ -279,7 +279,7 @@ export function ReminderFormScreen({ mode = 'create', petId, reminderId }) {
         <ErrorText>{error}</ErrorText>
 
         <View style={styles.footerRow}>
-          <Button title="İptal" variant="secondary" onPress={closeForm} style={{ flex: 1 }} />
+          <Button title="İptal" variant="Secondary" onPress={closeForm} style={{ flex: 1 }} />
           <Button
             title={mode === 'create' ? 'Kaydet' : 'Güncelle'}
             onPress={handleSubmit}
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
   },
-  sectionPanel: {
+  SectionPanel: {
     borderWidth: 1,
     borderColor: '#E1EAF2',
     backgroundColor: '#FBFDFF',
@@ -437,3 +437,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+
+

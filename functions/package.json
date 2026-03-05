@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "firebase-admin": "^13.6.1",
-    "firebase-functions": "^6.0.1"
+    "firebase-functions": "^6.0.1",
+    "stripe": "^16.12.0"
   }
 }

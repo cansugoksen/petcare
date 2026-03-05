@@ -9,12 +9,32 @@ service cloud.firestore {
       return isAuthed() && request.auth.uid == uid;
     }
 
+    function userEditableFields() {
+      return ['uid', 'email', 'displayName', 'photoURL', 'isAnonymous', 'providerIds', 'createdAt', 'lastSeenAt', 'updatedAt'];
+    }
+
+    function isSafeUserCreate(uid) {
+      return isOwner(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.keys().hasOnly(userEditableFields());
+    }
+
+    function isSafeUserUpdate(uid) {
+      return isOwner(uid) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.diff(resource.data).changedKeys().hasOnly(userEditableFields());
+    }
+
+    function petMemberPath(petId) {
+      return /databases/$(database)/documents/pets/$(petId)/members/$(request.auth.uid);
+    }
+
     function petMemberDoc(petId) {
-      return get(/databases/$(database)/documents/pets/$(petId)/members/$(request.auth.uid));
+      return get(petMemberPath(petId));
     }
 
     function isPetMember(petId) {
-      return isAuthed() && petMemberDoc(petId).exists();
+      return isAuthed() && exists(petMemberPath(petId));
     }
 
     function petRole(petId) {
@@ -33,11 +53,194 @@ service cloud.firestore {
       return petRole(petId) == 'owner';
     }
 
+    function postBaseFields() {
+      return [
+        'ownerUid',
+        'ownerName',
+        'ownerPhotoUrl',
+        'petId',
+        'petName',
+        'mediaType',
+        'videoUrl',
+        'videoPath',
+        'videoThumbnailUrl',
+        'imageUrl',
+        'imagePath',
+        'caption',
+        'visibility',
+        'likeCount',
+        'commentCount',
+        'createdAt',
+        'updatedAt',
+      ];
+    }
+
+    function postOwnerEditableFields() {
+      return [
+        'ownerName',
+        'ownerPhotoUrl',
+        'petId',
+        'petName',
+        'mediaType',
+        'videoUrl',
+        'videoPath',
+        'videoThumbnailUrl',
+        'imageUrl',
+        'imagePath',
+        'caption',
+        'visibility',
+        'updatedAt',
+      ];
+    }
+
+    function postCounterOnlyFields() {
+      return ['likeCount', 'commentCount', 'updatedAt'];
+    }
+
+    function isValidPostCreate() {
+      return isAuthed()
+        && request.resource.data.keys().hasOnly(postBaseFields())
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.visibility == 'public'
+        && request.resource.data.likeCount == 0
+        && request.resource.data.commentCount == 0;
+    }
+
+    function isPostOwnerUpdate() {
+      return resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.likeCount == resource.data.likeCount
+        && request.resource.data.commentCount == resource.data.commentCount
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(postOwnerEditableFields());
+    }
+
+    function isPostCounterUpdate() {
+      return resource.data.ownerUid != request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(postCounterOnlyFields())
+        && request.resource.data.likeCount is int
+        && request.resource.data.commentCount is int
+        && request.resource.data.likeCount >= 0
+        && request.resource.data.commentCount >= 0
+        && request.resource.data.likeCount >= resource.data.likeCount - 1
+        && request.resource.data.likeCount <= resource.data.likeCount + 1
+        && request.resource.data.commentCount >= resource.data.commentCount
+        && request.resource.data.commentCount <= resource.data.commentCount + 1;
+    }
+
+    function commentFields() {
+      return ['uid', 'userName', 'text', 'createdAt', 'updatedAt'];
+    }
+
+    function isValidCommentCreate() {
+      return isAuthed()
+        && request.resource.data.keys().hasOnly(commentFields())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000;
+    }
+
+    function inviteFields() {
+      return [
+        'petId',
+        'createdByUid',
+        'role',
+        'code',
+        'status',
+        'createdAt',
+        'updatedAt',
+        'expiresAt',
+        'acceptedByUid',
+        'acceptedAt',
+      ];
+    }
+
+    function isValidInviteCreate() {
+      return isAuthed()
+        && request.resource.data.keys().hasOnly(inviteFields())
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.code is string
+        && request.resource.data.code.size() >= 6
+        && request.resource.data.code.size() <= 16
+        && request.resource.data.role in ['owner', 'family', 'viewer']
+        && isSharedPetOwner(request.resource.data.petId);
+    }
+
+    function isInviteAcceptedByCaller() {
+      return isAuthed()
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.petId == resource.data.petId
+        && request.resource.data.code == resource.data.code
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.acceptedByUid == request.auth.uid
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(['status', 'acceptedByUid', 'acceptedAt', 'updatedAt']);
+    }
+
+    function postReportFields() {
+      return ['postId', 'reporterUid', 'ownerUid', 'reason', 'note', 'status', 'createdAt', 'updatedAt'];
+    }
+
+    function isValidPostReportCreate() {
+      return isAuthed()
+        && request.resource.data.keys().hasOnly(postReportFields())
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.postId is string
+        && request.resource.data.postId.size() > 0
+        && request.resource.data.reason in ['spam', 'abuse', 'sexual', 'violence', 'hate', 'other']
+        && request.resource.data.status == 'open';
+    }
+
+    function membershipFields() {
+      return ['petId', 'role', 'petName', 'species', 'joinedAt', 'updatedAt', 'migratedFromPath'];
+    }
+
+    function isValidMembershipWrite(uid, petId) {
+      return isOwner(uid)
+        && request.resource.data.keys().hasOnly(membershipFields())
+        && request.resource.data.petId == petId
+        && request.resource.data.role in ['owner', 'family', 'viewer'];
+    }
+
+    function publicQrFields() {
+      return ['ownerUid', 'enabled', 'payload', 'updatedAt'];
+    }
+
+    function canReadPublicQr() {
+      return resource.data.enabled != false;
+    }
+
+    function isValidPublicQrCreate() {
+      return isAuthed()
+        && request.resource.data.keys().hasOnly(publicQrFields())
+        && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    function isValidPublicQrUpdate() {
+      return isAuthed()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(['enabled', 'payload', 'updatedAt']);
+    }
+
     match /users/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      allow create: if isSafeUserCreate(uid);
+      allow update: if isSafeUserUpdate(uid);
+      allow delete: if false;
 
       match /pets/{petId} {
         allow read, write: if isOwner(uid);
+
+        match /qrProfile/{profileId} {
+          allow read, write: if isOwner(uid) && profileId == 'default';
+        }
 
         match /reminders/{reminderId} {
           allow read, write: if isOwner(uid);
@@ -67,26 +270,92 @@ service cloud.firestore {
       match /deviceTokens/{tokenId} {
         allow read, write: if isOwner(uid);
       }
+
+      match /petMemberships/{petId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isValidMembershipWrite(uid, petId);
+        allow delete: if isOwner(uid);
+      }
+
+      match /savedPosts/{postId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /blockedUsers/{blockedUid} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['uid', 'ownerName', 'createdAt', 'updatedAt'])
+          && request.resource.data.uid == blockedUid;
+        allow delete: if isOwner(uid);
+      }
+
+      match /hiddenPosts/{postId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['postId', 'ownerUid', 'caption', 'createdAt', 'updatedAt'])
+          && request.resource.data.postId == postId;
+        allow delete: if isOwner(uid);
+      }
+
+      match /clientErrors/{errorId} {
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['name', 'message', 'stack', 'context', 'isFatal', 'platform', 'appVersion', 'createdAt', 'createdAtIso']);
+        allow read, update, delete: if false;
+      }
+
+      match /rewardWallet/{walletId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /rewardEvents/{eventId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /rewardRedemptions/{redemptionId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    match /publicPetProfiles/{publicToken} {
+      allow read: if canReadPublicQr();
+      allow create: if isValidPublicQrCreate();
+      allow update: if isValidPublicQrUpdate();
+      allow delete: if isAuthed() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /rewardCatalog/{rewardId} {
+      allow read: if isAuthed();
+      allow write: if false;
     }
 
     match /posts/{postId} {
       allow read: if isAuthed();
-      allow create: if isAuthed();
-      allow update: if isAuthed() && (
-        resource.data.ownerUid == request.auth.uid ||
-        request.resource.data.diff(resource.data).changedKeys().hasOnly(['likeCount', 'commentCount', 'updatedAt'])
-      );
+      allow create: if isValidPostCreate();
+      allow update: if isAuthed() && (isPostOwnerUpdate() || isPostCounterUpdate());
       allow delete: if isAuthed() && resource.data.ownerUid == request.auth.uid;
 
       match /likes/{uid} {
         allow read: if isAuthed();
-        allow write: if isOwner(uid);
+        allow create: if isOwner(uid) && request.resource.data.keys().hasOnly(['uid', 'createdAt']) && request.resource.data.uid == uid;
+        allow delete: if isOwner(uid);
+        allow update: if false;
       }
 
       match /comments/{commentId} {
         allow read: if isAuthed();
-        allow create: if isAuthed();
-        allow update, delete: if isAuthed() && resource.data.uid == request.auth.uid;
+        allow create: if isValidCommentCreate();
+        allow update: if isAuthed()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['text', 'updatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow delete: if isAuthed() && resource.data.uid == request.auth.uid;
       }
     }
 
@@ -137,8 +406,29 @@ service cloud.firestore {
 
     match /petInvites/{inviteId} {
       allow read: if isAuthed();
-      allow create: if isAuthed();
-      allow update, delete: if isAuthed();
+      allow create: if isValidInviteCreate();
+      allow update: if isInviteAcceptedByCaller() || (isAuthed() && resource.data.createdByUid == request.auth.uid);
+      allow delete: if isAuthed() && resource.data.createdByUid == request.auth.uid;
+    }
+
+    match /postReports/{reportId} {
+      allow create: if isValidPostReportCreate();
+      allow read, update, delete: if false;
+    }
+
+    // Stripe Firebase Extension data model
+    match /customers/{uid} {
+      allow read: if isOwner(uid);
+
+      match /checkout_sessions/{sessionId} {
+        allow read, create: if isOwner(uid);
+        allow update, delete: if false;
+      }
+
+      match /subscriptions/{subscriptionId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
     }
 
     match /{document=**} {

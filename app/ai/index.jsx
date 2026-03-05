@@ -270,7 +270,7 @@ function AiAssistantScreen() {
       ) : null}
 
       <Card>
-        <Text style={styles.sectionTitle}>Pet Seçimi</Text>
+        <Text style={styles.SectionTitle}>Pet Seçimi</Text>
         {!pets.length ? (
           <View style={styles.emptyWrap}>
             <MaterialIcons name="pets" size={22} color="#6A879B" />
@@ -315,7 +315,7 @@ function AiAssistantScreen() {
       {pets.length ? (
         <>
           <Card>
-            <Text style={styles.sectionTitle}>Araç Seçimi</Text>
+            <Text style={styles.SectionTitle}>Araç Seçimi</Text>
             <View style={styles.taskGrid}>
               {TASKS.map((task) => (
                 <Pressable
@@ -342,7 +342,7 @@ function AiAssistantScreen() {
 
           {activeTask === 'reminderHelper' ? (
             <Card>
-              <Text style={styles.sectionTitle}>Hatırlatma Metni</Text>
+              <Text style={styles.SectionTitle}>Hatırlatma Metni</Text>
               <Text style={styles.helperText}>
                 Örnek: “Mavi için her gün akşam 20:00 ilaç hatırlatması kur” veya “1 ay sonra veteriner kontrolü”
               </Text>
@@ -395,14 +395,14 @@ function AiAssistantScreen() {
           ) : null}
 
           <FlatList
-            data={result.sections || []}
-            keyExtractor={(section, index) => `${section.title || 'section'}-${index}`}
-            renderItem={({ item: section }) => (
+            data={result.Sections || []}
+            keyExtractor={(Section, index) => `${Section.title || 'Section'}-${index}`}
+            renderItem={({ item: Section }) => (
               <View style={styles.resultSection}>
-                <Text style={styles.resultSectionTitle}>{section.title}</Text>
+                <Text style={styles.resultSectionTitle}>{Section.title}</Text>
                 <FlatList
-                  data={section.items || []}
-                  keyExtractor={(line, idx) => `${section.title}-${idx}-${String(line).slice(0, 12)}`}
+                  data={Section.items || []}
+                  keyExtractor={(line, idx) => `${Section.title}-${idx}-${String(line).slice(0, 12)}`}
                   renderItem={({ item: line }) => (
                     <View style={styles.resultBulletRow}>
                       <View style={styles.resultDot} />
@@ -430,7 +430,7 @@ function AiAssistantScreen() {
 
           {result.shareText ? (
             <View style={styles.resultActionsRow}>
-              <Button title="Veteriner ile paylaş" variant="secondary" onPress={handleShareWithVet} style={{ flex: 1 }} />
+              <Button title="Veteriner ile paylaş" variant="Secondary" onPress={handleShareWithVet} style={{ flex: 1 }} />
             </View>
           ) : null}
 
@@ -471,7 +471,7 @@ function buildHealthSummary(pet, logs) {
     title: `${pet.name} için Sağlık Özeti`,
     meta: `Yerel özet • ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`,
     highlights: topTags.length ? topTags : ['Son 14 gün kaydı sınırlı'],
-    sections: [
+    Sections: [
       {
         title: 'Genel Durum',
         items: [
@@ -506,7 +506,7 @@ function buildVetVisitSummary(pet, logs, reminders, weights) {
       `${activeReminders.length} aktif hatırlatma`,
       `${recentLogs.length} son sağlık notu`,
     ],
-    sections: [
+    Sections: [
       {
         title: 'Ziyaret Öncesi Kısa Özet',
         items: [
@@ -548,7 +548,7 @@ function buildReminderSuggestion(pet, rawInput) {
       title: 'Hatırlatma Yardımcısı',
       meta: 'Yerel öneri',
       highlights: ['Metin gerekli'],
-      sections: [
+      Sections: [
         {
           title: 'Ne yapabilirsiniz?',
           items: [
@@ -598,7 +598,7 @@ function buildReminderSuggestion(pet, rawInput) {
     title: 'Hatırlatma Yardımcısı Önerisi',
     meta: `Yerel öneri • ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`,
     highlights: [typeText, repeat, timeMatch ? 'Saat algılandı' : 'Saat varsayılanı kullanıldı'],
-    sections: [
+    Sections: [
       {
         title: 'Önerilen Alanlar',
         items: [
@@ -641,7 +641,7 @@ function buildRiskAnalysis(pet, logs, reminders, weights, expenses) {
     ? findings.map((f) => `${severityLabel(f.severity)} • ${f.short}`)
     : ['Belirgin risk sinyali bulunmadı', 'Kayıtlar düzenli takip ediliyor'];
 
-  const sections = findings.length
+  const Sections = findings.length
     ? [
         {
           title: 'Tespit Edilen Sinyaller',
@@ -670,7 +670,7 @@ function buildRiskAnalysis(pet, logs, reminders, weights, expenses) {
     meta: `Kurallı analiz • ${generatedAt}`,
     severity,
     highlights,
-    sections,
+    Sections,
     shareText,
   };
 }
@@ -990,7 +990,7 @@ const styles = StyleSheet.create({
     color: PetCareTheme.colors.danger,
     fontSize: 13,
   },
-  sectionTitle: {
+  SectionTitle: {
     color: PetCareTheme.colors.text,
     fontWeight: '700',
     fontSize: 15,
@@ -1217,3 +1217,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 });
+
+
+

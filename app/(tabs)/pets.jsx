@@ -51,7 +51,7 @@ function PetsTabContent() {
         setSharedMemberships(rows);
       },
       () => {
-        // Shared pets draft altyapÄ±sÄ± henÃ¼z her kullanÄ±cÄ±da aktif olmayabilir.
+        // Shared pets draft altyapısı henüz her kullanıcıda aktif olmayabilir.
       }
     );
 
@@ -113,12 +113,12 @@ function PetsTabContent() {
 
   const handleDelete = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('Bilgi', 'Ortak pet kaydÄ± bu ekrandan silinemez.');
+      Alert.alert('Bilgi', 'Ortak pet kaydı bu ekrandan silinemez.');
       return;
     }
 
-    Alert.alert('Pet silinsin mi?', `${pet.name} kaydÄ± ve alt verileri silinecek.`, [
-      { text: 'VazgeÃ§', style: 'cancel' },
+    Alert.alert('Pet silinsin mi?', `${pet.name} kaydı ve alt verileri silinecek.`, [
+      { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
@@ -127,7 +127,7 @@ function PetsTabContent() {
             setDeletingId(pet.id);
             await deletePet(user.uid, pet.id);
             await deleteLocalFileIfExists(pet.photoLocalPath || pet.photoLocalUri);
-            Alert.alert('Silindi', `${pet.name} kaydÄ± silindi.`);
+            Alert.alert('Silindi', `${pet.name} kaydı silindi.`);
           } catch (err) {
             Alert.alert('Hata', err.message);
           } finally {
@@ -140,7 +140,7 @@ function PetsTabContent() {
 
   const handleOpenPet = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('HazÄ±rlanÄ±yor', 'Ortak pet detay ekranÄ± yeni veri modeline taÅŸÄ±nÄ±yor.');
+      Alert.alert('Hazırlanıyor', 'Ortak pet detay ekranı yeni veri modeline taşınıyor.');
       return;
     }
     router.push(`/pets/${pet.id}`);
@@ -148,7 +148,7 @@ function PetsTabContent() {
 
   const handleEditPet = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('HazÄ±rlanÄ±yor', 'Ortak pet dÃ¼zenleme akÄ±ÅŸÄ± sonraki adÄ±mda aÃ§Ä±lacak.');
+      Alert.alert('Hazırlanıyor', 'Ortak pet düzenleme akışı sonraki adımda açılacak.');
       return;
     }
     router.push(`/pets/${pet.id}/edit`);
@@ -157,7 +157,7 @@ function PetsTabContent() {
   return (
     <Screen
       title="Petlerim"
-      subtitle="Kedi, kÃ¶pek ve kuÅŸ profillerini tek yerden yÃ¶netin."
+      subtitle="Kedi, köpek ve kuş profillerini tek yerden yönetin."
       right={<Button title="+ Ekle" onPress={() => router.push('/pets/new')} style={{ minWidth: 84 }} />}>
       <Card style={styles.heroCard}>
         <View style={styles.heroGlowA} />
@@ -165,9 +165,9 @@ function PetsTabContent() {
 
         <View style={styles.heroTop}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.heroEyebrow}>Profil YÃ¶netimi</Text>
-            <Text style={styles.heroTitle}>{pets.length ? `${pets.length} pet profili aktif` : 'Ä°lk pet profilini oluÅŸturun'}</Text>
-            <Text style={styles.heroSub}>Profilleri dÃ¼zenleyin, detaylara girin ve saÄŸlÄ±k takibini baÅŸlatÄ±n.</Text>
+            <Text style={styles.heroEyebrow}>Profil Yönetimi</Text>
+            <Text style={styles.heroTitle}>{pets.length ? `${pets.length} pet profili aktif` : 'İlk pet profilini oluşturun'}</Text>
+            <Text style={styles.heroSub}>Profilleri düzenleyin, detaylara girin ve sağlık takibini başlatın.</Text>
           </View>
           <View style={styles.heroIconWrap}>
             <MaterialIcons name="pets" size={22} color="#2A5D85" />
@@ -177,8 +177,8 @@ function PetsTabContent() {
         <View style={styles.summaryGrid}>
           <SummaryMiniCard label="Toplam" value={summary.total} tone="sky" />
           <SummaryMiniCard label="Kedi" value={summary.cats} tone="violet" />
-          <SummaryMiniCard label="KÃ¶pek" value={summary.dogs} tone="mint" />
-          <SummaryMiniCard label="KuÅŸ" value={summary.birds} tone="amber" />
+          <SummaryMiniCard label="Köpek" value={summary.dogs} tone="mint" />
+          <SummaryMiniCard label="Kuş" value={summary.birds} tone="amber" />
         </View>
       </Card>
 
@@ -192,7 +192,7 @@ function PetsTabContent() {
       ) : null}
 
       {pets.length === 0 ? (
-        <EmptyState title="HenÃ¼z pet yok" description="Ä°lk pet profilini ekleyerek hatÄ±rlatmalarÄ± oluÅŸturmaya baÅŸlayÄ±n." />
+        <EmptyState title="Henüz pet yok" description="İlk pet profilini ekleyerek hatırlatmaları oluşturmaya başlayın." />
       ) : (
         <FlatList
           data={pets}
@@ -201,7 +201,12 @@ function PetsTabContent() {
             const isShared = pet._source === 'shared';
             return (
               <Card style={styles.petCard}>
-                <Pressable onPress={() => handleOpenPet(pet)} style={({ pressed }) => [styles.petCardPress, pressed && { opacity: 0.95 }]}>
+                <Pressable
+                  onPress={() => handleOpenPet(pet)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pet.name || 'Pet'} detayını aç`}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.petCardPress, pressed && { opacity: 0.95 }]}>
                   <View style={styles.petHeaderRow}>
                     <View style={styles.photoWrap}>
                       <View style={styles.photoGlow} />
@@ -224,10 +229,10 @@ function PetsTabContent() {
 
                       {isShared ? (
                         <View style={styles.badgeRow}>
-                          <SoftBadge icon="groups" label={`Ortak â€¢ ${getMemberRoleLabel(pet._role)}`} />
+                          <SoftBadge icon="groups" label={`Ortak • ${getMemberRoleLabel(pet._role)}`} />
                         </View>
                       ) : (
-                        <Text style={styles.metaHint}>Detay ve dÃ¼zenle ekranÄ±ndan yÃ¶netin</Text>
+                        <Text style={styles.metaHint}>Detay ve düzenle ekranından yönetin</Text>
                       )}
                     </View>
 
@@ -243,7 +248,7 @@ function PetsTabContent() {
                     <ActionPill icon="group" label="Aile" tone="mint" onPress={() => router.push(`/pets/${pet.id}/family-access`)} />
                   ) : (
                     <>
-                      <ActionPill icon="edit" label="DÃ¼zenle" tone="mint" onPress={() => handleEditPet(pet)} />
+                      <ActionPill icon="edit" label="Düzenle" tone="mint" onPress={() => handleEditPet(pet)} />
                       <ActionPill
                         icon="delete-outline"
                         label={deletingId === pet.id ? 'Siliniyor...' : 'Sil'}
@@ -313,6 +318,9 @@ function ActionPill({ icon, label, onPress, tone = 'sky', disabled }) {
     <Pressable
       disabled={disabled}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
       style={({ pressed }) => [
         styles.actionPill,
         { backgroundColor: palette.bg, borderColor: palette.border },
@@ -342,26 +350,26 @@ function getMemberRoleLabel(role) {
   if (role === 'owner') return 'Owner';
   if (role === 'family') return 'Family';
   if (role === 'viewer') return 'Viewer';
-  return 'Ãœye';
+  return 'Üye';
 }
 
 const summaryTones = {
-  sky: { bg: '#F3F9FF', border: '#DBEAF8', dot: '#65AEEA', label: '#5D82A2', value: '#22557E' },
-  violet: { bg: '#F7F4FF', border: '#E6DDF9', dot: '#8D74DC', label: '#7B6BA7', value: '#4C3F7D' },
-  mint: { bg: '#F1FBF6', border: '#D7EEDF', dot: '#5BB78B', label: '#5E8876', value: '#23694F' },
-  amber: { bg: '#FFF9EE', border: '#F3E1BD', dot: '#D7A448', label: '#957548', value: '#76551F' },
+  sky: { bg: '#EEF7F2', border: '#D4E7DD', dot: '#2E9A7C', label: '#56796E', value: '#1C5F4D' },
+  violet: { bg: '#FFF8ED', border: '#F2E0C4', dot: '#D49245', label: '#98744B', value: '#7D572B' },
+  mint: { bg: '#F7FAF4', border: '#DEE9D7', dot: '#85A96B', label: '#657F5A', value: '#3C603F' },
+  amber: { bg: '#FFF4F2', border: '#F2D9D3', dot: '#D2745E', label: '#9A665C', value: '#7D4740' },
 };
 
 const actionTones = {
-  sky: { bg: '#F4FAFF', border: '#DBEAF8', color: '#2D6C9E' },
-  mint: { bg: '#F2FBF7', border: '#D6EEDF', color: '#2A8E6B' },
+  sky: { bg: '#F1F9F4', border: '#D5EBDD', color: '#1E755E' },
+  mint: { bg: '#FFF8EE', border: '#F2E0C2', color: '#9A6730' },
   danger: { bg: '#FFF4F6', border: '#F3CFD5', color: PetCareTheme.colors.danger },
 };
 
 const styles = StyleSheet.create({
   heroCard: {
-    backgroundColor: '#EEF7FF',
-    borderColor: '#D7E8F6',
+    backgroundColor: '#EEF7F1',
+    borderColor: '#D7E6DA',
     gap: 12,
     overflow: 'hidden',
     position: 'relative',
@@ -373,7 +381,7 @@ const styles = StyleSheet.create({
     width: 118,
     height: 118,
     borderRadius: 999,
-    backgroundColor: 'rgba(120, 186, 255, 0.16)',
+    backgroundColor: 'rgba(31, 122, 99, 0.16)',
   },
   heroGlowB: {
     position: 'absolute',
@@ -382,7 +390,7 @@ const styles = StyleSheet.create({
     width: 102,
     height: 102,
     borderRadius: 999,
-    backgroundColor: 'rgba(132, 112, 219, 0.12)',
+    backgroundColor: 'rgba(228, 139, 63, 0.12)',
   },
   heroTop: {
     flexDirection: 'row',
@@ -390,18 +398,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   heroEyebrow: {
-    color: '#5C82A0',
+    color: '#58796E',
     fontSize: 12,
     fontWeight: '700',
   },
   heroTitle: {
-    color: '#234F74',
+    color: '#1F4F40',
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 24,
   },
   heroSub: {
-    color: '#6F8EA7',
+    color: '#5F7D73',
     fontSize: 12,
     lineHeight: 17,
   },
@@ -604,4 +612,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 });
+
+
 

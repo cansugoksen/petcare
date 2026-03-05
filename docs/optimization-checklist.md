@@ -1,106 +1,59 @@
 # PetCare Optimizasyon Uygulama Checklist'i
 
-Bu liste `docs/optimization-report.md` temel alınarak hazırlanmıştır.
+Bu liste `docs/optimization-report.md` temel alınarak güncellenmiştir.
 
-## Faz 1 - P0 Stabilizasyon (Önce)
+## Faz 1 - P0 Stabilizasyon
 
-- [ ] 1. Global encoding temizliği
-  - Hedef: Kullanıcıya görünen metinlerde mojibake (`Ã`, `Ä`, `Å`) kalmaması
-  - Dosyalar (öncelik):
-    - `app/pets/[petId].jsx`
-    - `app/(tabs)/social.jsx`
-    - `functions/index.js`
-  - Kabul kriteri:
-    - `rg -n "[ÃÄÅ]" app features lib providers constants functions` çıktısı boş
+- [x] 1. Global encoding temizliği (ilk tur)
+  - Kontrol: `STRICT_MOJIBAKE=1 npm run qa:quick` geçti.
 
-- [ ] 2. `Pet Detayı` dosyasını parçalama (ilk adım)
-  - Hedef: `app/pets/[petId].jsx` içindeki section'ları ayırmak
-  - Yeni yapılar:
-    - `features/pet-detail/sections/TimelineSection.jsx`
-    - `features/pet-detail/sections/RemindersSection.jsx`
-    - `features/pet-detail/sections/WeightsSection.jsx`
-    - `features/pet-detail/sections/LogsSection.jsx`
-    - `features/pet-detail/sections/ExpensesSection.jsx`
-  - Kabul kriteri:
-    - Ana dosya boyutu ve karmaşıklığı belirgin azalır
-    - Davranış değişmeden lint/test temiz
+- [x] 2. `Pet Detayı` dosyasını parçalama (ilk adım)
+  - Çıktı: `features/pet-detail/sections/*` modülleri.
+  - Kabul kriteri: davranış korunarak lint temiz.
 
-- [ ] 3. Liste ekranlarında virtualization
-  - Hedef: `ScrollView + map` yerine `FlatList/SectionList`
-  - Öncelik ekranları:
-    - `app/(tabs)/social.jsx`
-    - `app/pets/[petId].jsx` timeline ve uzun listeler
-  - Kabul kriteri:
-    - Büyük veri setinde kaydırma akıcı
-    - Lint temiz
+- [x] 3. Liste ekranlarında virtualization
+  - Kapsam: sosyal akış ve pet detay uzun listeleri.
+  - Not: `FlatList/SectionList` + temel liste optimizasyonları eklendi.
 
 ## Faz 2 - P1 Performans + Mimari
 
-- [ ] 4. `lib/petcare-db.js` modüler bölünme
-  - Hedef: veri katmanını feature bazlı ayırmak
-  - Önerilen dosyalar:
+- [x] 4. `lib/petcare-db.js` modüler bölünme
+  - Çıktılar:
     - `lib/db/pets.js`
     - `lib/db/reminders.js`
     - `lib/db/social.js`
     - `lib/db/documents.js`
     - `lib/db/shared-pets.js`
-  - Kabul kriteri:
-    - Tüm importlar çalışır
-    - Lint temiz
+    - `lib/db/weights.js`
+    - `lib/db/logs.js`
+    - `lib/db/expenses.js`
 
-- [ ] 5. Sosyal feed performans iyileştirmesi
-  - Hedef: büyük listede render yükünü düşürmek
-  - İşler:
-    - `PostCard` ve benzeri alt bileşenleri `React.memo`
-    - Filtre/sort hesaplarını memoize ve stabil hale getirme
-  - Kabul kriteri:
-    - Filtre değişiminde gereksiz tüm kartlar rerender olmaz
+- [x] 5. Sosyal feed performans iyileştirmesi
+  - `memo/useCallback` optimizasyonları ve daha kontrollü render akışı uygulandı.
 
-- [ ] 6. Ortak loading/skeleton standardı
-  - Hedef: tüm ekranlarda tutarlı yükleniyor deneyimi
-  - Eklenecekler:
+- [x] 6. Ortak loading/skeleton standardı (ilk sürüm)
+  - Çıktılar:
     - `components/pc/skeleton-card.jsx`
     - `components/pc/list-skeleton.jsx`
-  - Kabul kriteri:
-    - Ana liste ekranlarında loading sırasında skeleton görünür
 
 ## Faz 3 - P2 UI/UX Kalite
 
-- [ ] 7. UI sistem standardizasyonu
-  - Hedef: kart/buton/chip dilini net sabitlemek
-  - İşler:
-    - `Hero / Section / Item` kart tiplerini belgelemek
-    - `Primary / Secondary` buton kurallarını netlemek
-  - Çıktı:
-    - `docs/design-tokens.md`
+- [x] 7. UI sistem standardizasyonu dokümanı
+  - Çıktı: `docs/design-tokens.md`
 
-- [ ] 8. Placeholder ve "yakında" metinlerini prod tonuna çekme
-  - Hedef: kullanıcıya daha profesyonel dil
-  - Örnek dönüşüm:
-    - "Bakımda" -> "Bu özellik geliştirme aşamasında"
+- [x] 8. Placeholder/bakım metinlerini üretim tonuna çekme (kritik alanlar)
+  - Kapsam: sosyal ve pet oluşturma/doküman OCR kritik metinleri.
 
-- [ ] 9. Erişilebilirlik (a11y) turu
-  - Hedef: dokunma alanı + ekran okuyucu uyumu
-  - İşler:
-    - kritik `Pressable` bileşenlerine `accessibilityLabel`
-    - min 44x44 dokunma hedefi
+- [x] 9. Erişilebilirlik (a11y) turu
+  - Kapsam: kritik `Pressable` bileşenlerinde `accessibilityLabel`, `accessibilityRole`, `hitSlop` uygulandı.
 
-## Sürekli Kontrol (Her PR)
+## Sürekli Kontrol
 
-- [ ] `npm run lint` temiz
-- [ ] Bozuk karakter taraması temiz
-- [ ] Kritik akış testi:
+- [x] `npm run lint` temiz
+- [x] Bozuk karakter taraması temiz (`STRICT_MOJIBAKE=1 npm run qa:quick`)
+- [ ] Kritik akış testi (manuel)
   - Pet ekle/düzenle
   - Hatırlatma oluştur
-  - Pet detayı sekmeleri
+  - Pet detay sekmeleri
   - Sosyal akış ve yorum
   - Belge kasası temel işlemler
-
-## Önerilen Uygulama Sırası
-
-1. Faz 1 / Madde 1 (encoding cleanup)
-2. Faz 1 / Madde 3 (virtualization)
-3. Faz 1 / Madde 2 (pet detail bölme)
-4. Faz 2 / Madde 4-5
-5. Faz 2 / Madde 6
-6. Faz 3 maddeleri

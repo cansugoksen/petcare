@@ -121,12 +121,12 @@ function PetDetailScreen({ petId, initialTab }) {
   const weightSummary = useMemo(() => {
     if (!weights.length) return 'Hen\u00fcz kay\u0131t yok';
     const latest = weights[0];
-    return `Son kayÄ±t: ${latest?.valueKg ?? latest?.weight ?? '-'} kg`;
+    return `Son kayıt: ${latest?.valueKg ?? latest?.weight ?? '-'} kg`;
   }, [weights]);
 
   const logSummary = useMemo(() => {
     if (!logs.length) return 'Hen\u00fcz not yok';
-    return `${logs.length} saÄŸlÄ±k notu`;
+    return `${logs.length} sağlık notu`;
   }, [logs]);
 
   const expenseSummary = useMemo(() => {
@@ -134,7 +134,7 @@ function PetDetailScreen({ petId, initialTab }) {
     const now = new Date();
     const month = getMonthTotal(expenses, now);
     const year = getYearTotal(expenses, now);
-    return `Bu ay ${formatTRY(month)} â€¢ Bu yÄ±l ${formatTRY(year)}`;
+    return `Bu ay ${formatTRY(month)} ⬢ Bu yıl ${formatTRY(year)}`;
   }, [expenses]);
 
   const filteredExpenses = useMemo(() => filterExpensesByMonth(expenses, expenseFocusDate), [expenses, expenseFocusDate]);
@@ -178,7 +178,7 @@ function PetDetailScreen({ petId, initialTab }) {
 
 
   const confirmDeleteReminder = (reminder) => {
-    Alert.alert('HatÄ±rlatmayÄ± sil', reminder.title || 'HatÄ±rlatma', [
+    Alert.alert('Hatırlatmayı sil', reminder.title || 'Hatırlatma', [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -186,7 +186,7 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteReminder(user.uid, petId, reminder.id);
-            Alert.alert('Silindi', 'HatÄ±rlatma silindi.');
+            Alert.alert('Silindi', 'Hatırlatma silindi.');
           } catch (err) {
             Alert.alert('Hata', err.message);
           }
@@ -196,7 +196,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteWeight = (entry) => {
-    Alert.alert('Kilo kaydÄ±nÄ± sil', `${entry.valueKg ?? entry.weight ?? '-'} kg`, [
+    Alert.alert('Kilo kaydını sil', `${entry.valueKg ?? entry.weight ?? '-'} kg`, [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -204,7 +204,7 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteWeightEntry(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'Kilo kaydÄ± silindi.');
+            Alert.alert('Silindi', 'Kilo kaydı silindi.');
           } catch (err) {
             Alert.alert('Hata', err.message);
           }
@@ -214,7 +214,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteLog = (entry) => {
-    Alert.alert('SaÄŸlÄ±k notunu sil', 'Bu kayÄ±t silinecek.', [
+    Alert.alert('Sağlık notunu sil', 'Bu kayıt silinecek.', [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -222,7 +222,7 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteHealthLog(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'SaÄŸlÄ±k notu silindi.');
+            Alert.alert('Silindi', 'Sağlık notu silindi.');
           } catch (err) {
             Alert.alert('Hata', err.message);
           }
@@ -232,7 +232,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteExpense = (entry) => {
-    Alert.alert('Gider kaydÄ±nÄ± sil', `${formatTRY(Number(entry.amount || 0))} â€¢ ${EXPENSE_CATEGORY_LABELS[entry.category] || 'Gider'}`, [
+    Alert.alert('Gider kaydını sil', `${formatTRY(Number(entry.amount || 0))} ⬢ ${EXPENSE_CATEGORY_LABELS[entry.category] || 'Gider'}`, [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -240,7 +240,7 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteExpense(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'Gider kaydÄ± silindi.');
+            Alert.alert('Silindi', 'Gider kaydı silindi.');
           } catch (err) {
             Alert.alert('Hata', err.message);
           }
@@ -278,8 +278,8 @@ function PetDetailScreen({ petId, initialTab }) {
   return (
     <Screen
       title={pet?.name || 'Pet Detay\u0131'}
-      subtitle={isAlbumFocused ? 'Pet YaÅŸam AlbÃ¼mÃ¼' : pet ? `${getPetSpeciesLabel(pet.species)} saÄŸlÄ±k takibi` : 'YÃ¼kleniyor...'}
-      right={isAlbumFocused ? null : <Button title={'DÃ¼zenle'} variant="secondary" onPress={() => router.push(`/pets/${petId}/edit`)} />}>
+      subtitle={isAlbumFocused ? 'Pet Yaşam Albümü' : pet ? `${getPetSpeciesLabel(pet.species)} sağlık takibi` : 'Yükleniyor...'}
+      right={isAlbumFocused ? null : <Button title={'Düzenle'} variant="secondary" onPress={() => router.push(`/pets/${petId}/edit`)} />}>
       {error ? (
         <Card style={styles.errorCard}>
           <Text style={styles.errorText}>{error.message}</Text>
@@ -318,7 +318,7 @@ function PetDetailScreen({ petId, initialTab }) {
           </View>
 
           <View style={styles.heroMetricsRow}>
-            <PetMetricPill icon="notifications-active" label="HatÄ±rlatma" value={`${reminders.length}`} tone="sky" />
+            <PetMetricPill icon="notifications-active" label="Hatırlatma" value={`${reminders.length}`} tone="sky" />
             <PetMetricPill icon="monitor-weight" label="Kilo" value={`${weights.length}`} tone="mint" />
             <PetMetricPill icon="fact-check" label="Not" value={`${logs.length}`} tone="violet" />
             <PetMetricPill icon="payments" label="Gider" value={`${expenses.length}`} tone="amber" />
@@ -336,13 +336,24 @@ function PetDetailScreen({ petId, initialTab }) {
         <View style={styles.segmentRow}>
           {PET_TABS.map((tab) => {
             const active = activeTab === tab.key;
+            const compactLabel =
+              tab.key === 'reminders'
+                ? 'Hatırl.'
+                : tab.key === 'expenses'
+                  ? 'Gider'
+                  : tab.label;
             return (
               <Pressable
                 key={tab.key}
                 onPress={() => setActiveTab(tab.key)}
+                accessibilityRole="button"
+                accessibilityLabel={`Sekme: ${tab.label}`}
+                hitSlop={8}
                 style={({ pressed }) => [styles.segmentButton, active && styles.segmentButtonActive, pressed && { opacity: 0.92 }]}>
-                <MaterialIcons name={tab.icon} size={15} color={active ? '#174D73' : '#5C7D94'} />
-                <Text style={[styles.segmentButtonText, active && styles.segmentButtonTextActive]}>{tab.label}</Text>
+                <MaterialIcons name={tab.icon} size={14} color={active ? '#174D73' : '#5C7D94'} />
+                <Text style={[styles.segmentButtonText, active && styles.segmentButtonTextActive]} numberOfLines={1}>
+                  {compactLabel}
+                </Text>
               </Pressable>
             );
           })}
@@ -352,9 +363,9 @@ function PetDetailScreen({ petId, initialTab }) {
 
       {activeTab === 'album' ? (
         <SectionBlock
-          title="Pet YaÅŸam AlbÃ¼mÃ¼"
-          subtitle={`${albumYear} yÄ±lÄ± anÄ± Ã¶zeti`}
-          addLabel="AI Ã–zet"
+          title="Pet Yaşam Albümü"
+          subtitle={`${albumYear} yılı anı özeti`}
+          addLabel="AI Özet"
           onAdd={() =>
             router.push({
               pathname: '/ai',
@@ -363,7 +374,7 @@ function PetDetailScreen({ petId, initialTab }) {
           }>
           <Card style={styles.expenseFilterCard}>
             <View style={styles.expenseFilterTop}>
-              <Text style={styles.itemTitle}>YÄ±l SeÃ§imi</Text>
+              <Text style={styles.itemTitle}>Yıl Seçimi</Text>
               <Chip label={`${albumYearSummary.eventCount} olay`} />
             </View>
             <View style={styles.yearFilterRow}>
@@ -373,6 +384,9 @@ function PetDetailScreen({ petId, initialTab }) {
                   <Pressable
                     key={`album-year-${year}`}
                     onPress={() => setAlbumYear(year)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Albüm yılı ${year}`}
+                    hitSlop={6}
                     style={({ pressed }) => [styles.yearChip, selected && styles.yearChipSelected, pressed && { opacity: 0.9 }]}>
                     <Text style={[styles.yearChipText, selected && styles.yearChipTextSelected]}>{year}</Text>
                   </Pressable>
@@ -386,7 +400,7 @@ function PetDetailScreen({ petId, initialTab }) {
             <View style={styles.heroGlowB} />
             <View style={styles.rowBetween}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.itemTitle}>{`${pet?.name || 'Pet'} iÃ§in ${albumYear} Ã¶zeti`}</Text>
+                <Text style={styles.itemTitle}>{`${pet?.name || 'Pet'} için ${albumYear} özeti`}</Text>
                 <Text style={styles.subText}>
                   {albumYearSummary.ageLine}
                 </Text>
@@ -398,7 +412,7 @@ function PetDetailScreen({ petId, initialTab }) {
               <ExpenseStatCard label="Kilo" value={albumYearSummary.weightLine} tone="mint" />
             </View>
             <View style={styles.expenseOverviewRow}>
-              <ExpenseStatCard label="SaÄŸlÄ±k Notu" value={`${albumYearSummary.logCount}`} tone="violet" />
+              <ExpenseStatCard label="Sağlık Notu" value={`${albumYearSummary.logCount}`} tone="violet" />
               <ExpenseStatCard label="Gider" value={formatTRY(albumYearSummary.expenseTotal)} tone="amber" />
             </View>
           </Card>
@@ -406,7 +420,7 @@ function PetDetailScreen({ petId, initialTab }) {
           {firstYearAlbumSummary ? (
             <Card style={styles.contentCard}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.itemTitle}>1 YaÅŸ Ã–zeti</Text>
+                <Text style={styles.itemTitle}>1 Yaş Özeti</Text>
                 <Chip label={firstYearAlbumSummary.label} tone="warning" />
               </View>
               <Text style={styles.subText}>{firstYearAlbumSummary.summaryLine}</Text>
@@ -424,8 +438,8 @@ function PetDetailScreen({ petId, initialTab }) {
 
           <Card style={styles.contentCard}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.itemTitle}>AnÄ± AkÄ±ÅŸÄ± (Ã–ne Ã‡Ä±kanlar)</Text>
-              <Chip label={`${albumYearSummary.highlights.length} kayÄ±t`} />
+              <Text style={styles.itemTitle}>Anı Akışı (Öne Çıkanlar)</Text>
+              <Chip label={`${albumYearSummary.highlights.length} kayıt`} />
             </View>
             {albumYearSummary.highlights.length ? (
               <View style={{ gap: 8 }}>
@@ -442,25 +456,25 @@ function PetDetailScreen({ petId, initialTab }) {
                 ))}
               </View>
             ) : (
-              <EmptyState title="HenÃ¼z albÃ¼m verisi yok" description="Bu yÄ±l iÃ§in kayÄ±t eklendikÃ§e anÄ± Ã¶zeti burada gÃ¶rÃ¼nÃ¼r." />
+              <EmptyState title="Henüz albüm verisi yok" description="Bu yıl için kayıt eklendikçe anı özeti burada görünür." />
             )}
           </Card>
 
           <Card style={styles.contentCard}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.itemTitle}>FotoÄŸraf AlbÃ¼mÃ¼</Text>
-              <Chip label={pet?.photoUrl || pet?.photoLocalUri ? '1 kapak fotoÄŸrafÄ±' : 'FotoÄŸraf yok'} />
+              <Text style={styles.itemTitle}>Fotoğraf Albümü</Text>
+              <Chip label={pet?.photoUrl || pet?.photoLocalUri ? '1 kapak fotoğrafı' : 'Fotoğraf yok'} />
             </View>
             {pet?.photoUrl || pet?.photoLocalUri ? (
               <View style={styles.albumPhotoCard}>
                 <Image source={{ uri: pet.photoUrl || pet.photoLocalUri }} style={styles.albumPhoto} contentFit="cover" />
                 <View style={styles.albumPhotoOverlay}>
                   <Text style={styles.albumPhotoTitle}>{pet.name}</Text>
-                  <Text style={styles.albumPhotoSub}>{albumYear} albÃ¼m kapaÄŸÄ±</Text>
+                  <Text style={styles.albumPhotoSub}>{albumYear} albüm kapağı</Text>
                 </View>
               </View>
             ) : (
-              <EmptyState title="FotoÄŸraf bulunamadÄ±" description="Pet profil fotoÄŸrafÄ± eklendiÄŸinde albÃ¼m kapaÄŸÄ± burada gÃ¶rÃ¼nÃ¼r." />
+              <EmptyState title="Fotoğraf bulunamadı" description="Pet profil fotoğrafı eklendiğinde albüm kapağı burada görünür." />
             )}
           </Card>
         </SectionBlock>
@@ -488,14 +502,24 @@ function PetDetailScreen({ petId, initialTab }) {
               <Chip label={`${timelineGroups.length} g\u00fcn`} />
             </View>
             <View style={styles.monthNavRow}>
-              <Pressable onPress={() => setTimelineFocusDate((prev) => shiftMonth(prev, -1))} style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
+              <Pressable
+                onPress={() => setTimelineFocusDate((prev) => shiftMonth(prev, -1))}
+                accessibilityRole="button"
+                accessibilityLabel="Önceki ay"
+                hitSlop={8}
+                style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
                 <MaterialIcons name="chevron-left" size={18} color="#2D6C9E" />
               </Pressable>
               <View style={styles.monthPill}>
                 <MaterialIcons name="calendar-month" size={14} color="#4B7697" />
                 <Text style={styles.monthPillText}>{formatMonthYearTR(timelineFocusDate)}</Text>
               </View>
-              <Pressable onPress={() => setTimelineFocusDate((prev) => shiftMonth(prev, 1))} style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
+              <Pressable
+                onPress={() => setTimelineFocusDate((prev) => shiftMonth(prev, 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Sonraki ay"
+                hitSlop={8}
+                style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
                 <MaterialIcons name="chevron-right" size={18} color="#2D6C9E" />
               </Pressable>
             </View>
@@ -503,7 +527,13 @@ function PetDetailScreen({ petId, initialTab }) {
               {TIMELINE_FILTERS.map((filter) => {
                 const active = timelineTypeFilter === filter.key;
                 return (
-                  <Pressable key={filter.key} onPress={() => setTimelineTypeFilter(filter.key)} style={({ pressed }) => [styles.timelineFilterChip, active && styles.timelineFilterChipActive, pressed && { opacity: 0.9 }]}>
+                  <Pressable
+                    key={filter.key}
+                    onPress={() => setTimelineTypeFilter(filter.key)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Timeline filtresi: ${filter.label}`}
+                    hitSlop={6}
+                    style={({ pressed }) => [styles.timelineFilterChip, active && styles.timelineFilterChipActive, pressed && { opacity: 0.9 }]}>
                     <MaterialIcons name={filter.icon} size={13} color={active ? '#1E5B86' : '#6B8BA1'} />
                     <Text style={[styles.timelineFilterChipText, active && styles.timelineFilterChipTextActive]}>{filter.label}</Text>
                   </Pressable>
@@ -527,7 +557,12 @@ function PetDetailScreen({ petId, initialTab }) {
               renderItem={({ item: event }) => {
                 const ui = getTimelineTypeUi(event.type);
                 return (
-                  <Pressable onPress={() => handleTimelineEventPress(event)} style={({ pressed }) => [pressed && { opacity: 0.92 }]}>
+                  <Pressable
+                    onPress={() => handleTimelineEventPress(event)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${event.title || 'Olay'} detayı`}
+                    hitSlop={6}
+                    style={({ pressed }) => [pressed && { opacity: 0.92 }]}>
                     <Card style={styles.timelineCard}>
                       <View style={styles.rowBetween}>
                         <View style={styles.timelineLeft}>
@@ -536,7 +571,7 @@ function PetDetailScreen({ petId, initialTab }) {
                           </View>
                           <View style={{ flex: 1, gap: 3 }}>
                             <Text style={styles.itemTitle}>{event.title || 'Olay'}</Text>
-                            <Text style={styles.subText}>{event.summary || 'Kayıt detayı'}</Text>
+                            <Text style={styles.subText}>{event.summary || 'Kay1t detay1'}</Text>
                           </View>
                         </View>
                         <View style={styles.timelineRight}>
@@ -571,7 +606,7 @@ function PetDetailScreen({ petId, initialTab }) {
       ) : null}
 
       {activeTab === 'reminders' ? (
-        <SectionBlock title="HatÄ±rlatmalar" subtitle={reminderSummary} addLabel="HatÄ±rlatma" onAdd={() => router.push(`/pets/${petId}/reminders/new`)}>
+        <SectionBlock title="Hatırlatmalar" subtitle={reminderSummary} addLabel="Hatırlatma" onAdd={() => router.push(`/pets/${petId}/reminders/new`)}>
           {reminders.length === 0 ? (
             <EmptyState title={'Hat\u0131rlatma yok'} description={'A\u015f\u0131, ila\u00e7 veya veteriner randevusu ekleyin.'} />
           ) : (
@@ -582,21 +617,26 @@ function PetDetailScreen({ petId, initialTab }) {
                 <Card style={styles.contentCard}>
                   <View style={styles.rowBetween}>
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={styles.itemTitle}>{item.title || 'HatÄ±rlatma'}</Text>
+                      <Text style={styles.itemTitle}>{item.title || 'Hatırlatma'}</Text>
                       <Text style={styles.subText}>{formatDateTime(item.dueDate)}</Text>
                       <Text style={styles.subText}>
                         Tekrar: {repeatTypeLabels[item.repeatType] || 'Yok'}
                         {item.repeatType === 'customDays' && item.customDaysInterval ? ` (${item.customDaysInterval} g\u00fcnde bir)` : ''}
                       </Text>
                     </View>
-                    <Chip label={reminderTypeLabels[item.type] || item.type || 'HatÄ±rlatma'} tone="primary" />
+                    <Chip label={reminderTypeLabels[item.type] || item.type || 'Hatırlatma'} tone="primary" />
                   </View>
 
                   <View style={styles.footerRow}>
                     <StateDot active={!!item.active} />
                     <View style={styles.inlineActions}>
-                      <IconButton icon="edit" tone="sky" onPress={() => router.push(`/pets/${petId}/reminders/${item.id}/edit`)} />
-                      <IconButton icon="delete" tone="danger" onPress={() => confirmDeleteReminder(item)} />
+                      <IconButton
+                        icon="edit"
+                        tone="sky"
+                        label="Hatırlatmayı düzenle"
+                        onPress={() => router.push(`/pets/${petId}/reminders/${item.id}/edit`)}
+                      />
+                      <IconButton icon="delete" tone="danger" label="Hatırlatmayı sil" onPress={() => confirmDeleteReminder(item)} />
                     </View>
                   </View>
                 </Card>
@@ -627,7 +667,7 @@ function PetDetailScreen({ petId, initialTab }) {
                       <Text style={styles.itemTitle}>{item.valueKg ?? item.weight} kg</Text>
                       <Text style={styles.subText}>{formatDateTime(item.measuredAt)}</Text>
                     </View>
-                    <IconButton icon="delete" tone="danger" onPress={() => confirmDeleteWeight(item)} />
+                    <IconButton icon="delete" tone="danger" label="Kilo kaydını sil" onPress={() => confirmDeleteWeight(item)} />
                   </View>
                   {item.note ? <Text style={styles.noteText}>{item.note}</Text> : null}
                 </Card>
@@ -644,7 +684,7 @@ function PetDetailScreen({ petId, initialTab }) {
       ) : null}
 
       {activeTab === 'logs' ? (
-        <SectionBlock title="SaÄŸlÄ±k NotlarÄ±" subtitle={logSummary} addLabel="Not" onAdd={() => router.push(`/pets/${petId}/logs/new`)}>
+        <SectionBlock title="Sağlık Notları" subtitle={logSummary} addLabel="Not" onAdd={() => router.push(`/pets/${petId}/logs/new`)}>
           {logs.length === 0 ? (
             <EmptyState title={'Sa\u011fl\u0131k notu yok'} description={'Belirti ve davran\u0131\u015f g\u00f6zlemlerini kaydedin.'} />
           ) : (
@@ -655,7 +695,7 @@ function PetDetailScreen({ petId, initialTab }) {
                 <Card style={styles.contentCard}>
                   <View style={styles.rowBetween}>
                     <Text style={styles.itemTitle}>{formatDateTime(item.loggedAt)}</Text>
-                    <IconButton icon="delete" tone="danger" onPress={() => confirmDeleteLog(item)} />
+                    <IconButton icon="delete" tone="danger" label="Sağlık notunu sil" onPress={() => confirmDeleteLog(item)} />
                   </View>
 
                   {(item.tags || []).length ? (
@@ -689,17 +729,27 @@ function PetDetailScreen({ petId, initialTab }) {
               <Card style={styles.expenseFilterCard}>
                 <View style={styles.expenseFilterTop}>
                   <Text style={styles.itemTitle}>{'Analiz D\u00f6nemi'}</Text>
-                  <Chip label={`${filteredExpenses.length} kayÄ±t`} />
+                  <Chip label={`${filteredExpenses.length} kayıt`} />
                 </View>
                 <View style={styles.monthNavRow}>
-                  <Pressable onPress={() => setExpenseFocusDate((prev) => shiftMonth(prev, -1))} style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
+                  <Pressable
+                    onPress={() => setExpenseFocusDate((prev) => shiftMonth(prev, -1))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Gider analizinde önceki ay"
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
                     <MaterialIcons name="chevron-left" size={18} color="#2D6C9E" />
                   </Pressable>
                   <View style={styles.monthPill}>
                     <MaterialIcons name="calendar-month" size={14} color="#4B7697" />
                     <Text style={styles.monthPillText}>{formatMonthYearTR(expenseFocusDate)}</Text>
                   </View>
-                  <Pressable onPress={() => setExpenseFocusDate((prev) => shiftMonth(prev, 1))} style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
+                  <Pressable
+                    onPress={() => setExpenseFocusDate((prev) => shiftMonth(prev, 1))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Gider analizinde sonraki ay"
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.monthNavBtn, pressed && { opacity: 0.9 }]}>
                     <MaterialIcons name="chevron-right" size={18} color="#2D6C9E" />
                   </Pressable>
                 </View>
@@ -712,6 +762,9 @@ function PetDetailScreen({ petId, initialTab }) {
                         onPress={() =>
                           setExpenseFocusDate((prev) => new Date(year, prev.getMonth(), 1))
                         }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Gider yılı ${year}`}
+                        hitSlop={6}
                         style={({ pressed }) => [
                           styles.yearChip,
                           selected && styles.yearChipSelected,
@@ -730,7 +783,7 @@ function PetDetailScreen({ petId, initialTab }) {
                   <ExpenseStatCard label={'Se\u00e7ili Y\u0131l'} value={formatTRY(filteredExpenseInsights.yearTotal)} tone="sky" />
                 </View>
                 <View style={styles.expenseOverviewRow}>
-                  <ExpenseStatCard label="KayÄ±t" value={`${filteredExpenses.length}`} tone="mint" />
+                  <ExpenseStatCard label="Kayıt" value={`${filteredExpenses.length}`} tone="mint" />
                   <ExpenseStatCard label="Ortalama" value={formatTRY(filteredExpenseInsights.avgAmount)} tone="amber" />
                 </View>
               </Card>
@@ -743,6 +796,9 @@ function PetDetailScreen({ petId, initialTab }) {
                       <Pressable
                         key={row.key}
                         onPress={() => setExpenseFocusDate(new Date(row.date))}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${row.label} ayı gider trendi`}
+                        hitSlop={6}
                         style={({ pressed }) => [styles.barCol, pressed && { opacity: 0.92 }]}>
                         <Text style={styles.barValueText}>{row.total > 0 ? compactTRY(row.total) : '0'}</Text>
                         <View style={styles.barTrack}>
@@ -770,7 +826,7 @@ function PetDetailScreen({ petId, initialTab }) {
                         <View style={styles.categoryRow}>
                           <View style={styles.categoryLeft}>
                             <View style={[styles.categoryDot, { backgroundColor: getExpenseCategoryColor(row.category) }]} />
-                            <Text style={styles.subText}>{EXPENSE_CATEGORY_LABELS[row.category] || 'DiÄŸer'}</Text>
+                            <Text style={styles.subText}>{EXPENSE_CATEGORY_LABELS[row.category] || 'Diğer'}</Text>
                           </View>
                           <Text style={styles.categoryValue}>{formatTRY(row.total)}</Text>
                         </View>
@@ -807,8 +863,13 @@ function PetDetailScreen({ petId, initialTab }) {
                       <View style={styles.expenseRight}>
                         <Text style={styles.expenseAmount}>{formatTRY(Number(item.amount || 0))}</Text>
                         <View style={styles.inlineActions}>
-                          <IconButton icon="edit" tone="sky" onPress={() => router.push(`/pets/${petId}/expenses/${item.id}/edit`)} />
-                          <IconButton icon="delete" tone="danger" onPress={() => confirmDeleteExpense(item)} />
+                          <IconButton
+                            icon="edit"
+                            tone="sky"
+                            label="Gider kaydını düzenle"
+                            onPress={() => router.push(`/pets/${petId}/expenses/${item.id}/edit`)}
+                          />
+                          <IconButton icon="delete" tone="danger" label="Gider kaydını sil" onPress={() => confirmDeleteExpense(item)} />
                         </View>
                       </View>
                     </View>
@@ -882,24 +943,24 @@ function buildAlbumYearSummary({ year, pet, timelineEvents, expenses, weights, l
   const lastValue = Number(lastWeight?.valueKg ?? lastWeight?.weight ?? NaN);
   const weightLine =
     Number.isFinite(firstValue) && Number.isFinite(lastValue)
-      ? `${firstValue.toFixed(1)} â†’ ${lastValue.toFixed(1)} kg`
+      ? `${firstValue.toFixed(1)} → ${lastValue.toFixed(1)} kg`
       : weightsInYear.length
-        ? `${weightsInYear.length} Ã¶lÃ§Ã¼m`
-        : 'KayÄ±t yok';
+        ? `${weightsInYear.length} ölçüm`
+        : 'Kayıt yok';
 
   const expenseTotal = expensesInYear.reduce((sum, row) => sum + Number(row.amount || 0), 0);
 
   const birthDate = toDate(pet?.birthDate);
   const ageLine = birthDate
-    ? `${year} iÃ§inde yaklaÅŸÄ±k ${Math.max(0, year - birthDate.getFullYear())} yaÅŸ dÃ¶nemine ait kayÄ±tlar`
-    : `${year} yÄ±lÄ± saÄŸlÄ±k ve bakÄ±m kayÄ±t Ã¶zeti`;
+    ? `${year} içinde yaklaşık ${Math.max(0, year - birthDate.getFullYear())} yaş dönemine ait kayıtlar`
+    : `${year} yılı sağlık ve bakım kayıt özeti`;
 
   const highlights = [
     {
       key: 'events',
       icon: 'event-note',
-      title: `${eventsInYear.length} saÄŸlÄ±k olayÄ±`,
-      subtitle: `${year} yÄ±lÄ± timeline kaydÄ±`,
+      title: `${eventsInYear.length} sağlık olayı`,
+      subtitle: `${year} yılı timeline kaydı`,
       bg: '#EEF6FF',
       border: '#D8EAFB',
       color: '#2D6C9E',
@@ -907,8 +968,8 @@ function buildAlbumYearSummary({ year, pet, timelineEvents, expenses, weights, l
     {
       key: 'logs',
       icon: 'fact-check',
-      title: `${logsInYear.length} saÄŸlÄ±k notu`,
-      subtitle: logsInYear.length ? 'Belirti ve gÃ¶zlem kayÄ±tlarÄ± mevcut' : 'Bu yÄ±l not kaydÄ± yok',
+      title: `${logsInYear.length} sağlık notu`,
+      subtitle: logsInYear.length ? 'Belirti ve gözlem kayıtları mevcut' : 'Bu yıl not kaydı yok',
       bg: '#F7F3FF',
       border: '#E4DAFB',
       color: '#6A52B0',
@@ -917,7 +978,7 @@ function buildAlbumYearSummary({ year, pet, timelineEvents, expenses, weights, l
       key: 'expenses',
       icon: 'payments',
       title: `${formatTRY(expenseTotal)} gider`,
-      subtitle: `${year} yÄ±lÄ± toplam saÄŸlÄ±k/bakÄ±m harcamasÄ±`,
+      subtitle: `${year} yılı toplam sağlık/bakım harcaması`,
       bg: '#FFF8EE',
       border: '#F2E0BF',
       color: '#A16E17',
@@ -930,7 +991,7 @@ function buildAlbumYearSummary({ year, pet, timelineEvents, expenses, weights, l
     expenseTotal,
     weightLine,
     ageLine,
-    coverLabel: pet?.photoUrl || pet?.photoLocalUri ? 'Kapak hazÄ±r' : 'Kapak bekleniyor',
+    coverLabel: pet?.photoUrl || pet?.photoLocalUri ? 'Kapak hazır' : 'Kapak bekleniyor',
     highlights,
   };
 }
@@ -953,24 +1014,24 @@ function buildFirstYearAlbumSummary({ pet, timelineEvents, expenses, weights, lo
   const firstValue = Number(firstWeight?.valueKg ?? firstWeight?.weight ?? NaN);
   const lastValue = Number(lastWeight?.valueKg ?? lastWeight?.weight ?? NaN);
   const weightLine = Number.isFinite(firstValue) && Number.isFinite(lastValue)
-    ? `${firstValue.toFixed(1)} â†’ ${lastValue.toFixed(1)} kg`
-    : (weightsInRange.length ? `${weightsInRange.length} Ã¶lÃ§Ã¼m` : 'KayÄ±t yok');
+    ? `${firstValue.toFixed(1)} → ${lastValue.toFixed(1)} kg`
+    : (weightsInRange.length ? `${weightsInRange.length} ölçüm` : 'Kayıt yok');
 
   const expenseTotal = expensesInRange.reduce((sum, row) => sum + Number(row.amount || 0), 0);
   const now = new Date();
   const completed = now >= firstBirthday;
 
   return {
-    label: completed ? 'TamamlandÄ±' : 'YaklaÅŸÄ±yor',
+    label: completed ? 'Tamamlandı' : 'Yaklaşıyor',
     eventCount: eventsInRange.length,
     logCount: logsInRange.length,
     expenseTotal,
     weightLine,
     summaryLine: completed
-      ? `Ä°lk yaÅŸ dÃ¶nemi Ã¶zeti (${formatDateOnly(birthDate)} - ${formatDateOnly(firstBirthday)})`
-      : `Ä°lk yaÅŸ Ã¶zeti ${formatDateOnly(firstBirthday)} tarihinde tamamlanacak`
+      ? `İlk yaş dönemi özeti (${formatDateOnly(birthDate)} - ${formatDateOnly(firstBirthday)})`
+      : `İlk yaş özeti ${formatDateOnly(firstBirthday)} tarihinde tamamlanacak`
     ,
-    note: completed ? 'BÃ¼yÃ¼me dÃ¶nemini Ã¶zetleyen ilk taslak kart.' : '',
+    note: completed ? 'Büyüme dönemini özetleyen ilk taslak kart.' : '',
   };
 }
 
@@ -1013,7 +1074,7 @@ function StateDot({ active }) {
   );
 }
 
-function IconButton({ icon, onPress, tone = 'sky' }) {
+function IconButton({ icon, onPress, tone = 'sky', label = 'İşlem' }) {
   const tones = {
     sky: { bg: '#F4FAFF', border: '#DBEAF8', color: '#2D6C9E' },
     danger: { bg: '#FFF4F6', border: '#F3CFD5', color: PetCareTheme.colors.danger },
@@ -1021,7 +1082,12 @@ function IconButton({ icon, onPress, tone = 'sky' }) {
   const t = tones[tone] || tones.sky;
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.iconButton, { backgroundColor: t.bg, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => [styles.iconButton, { backgroundColor: t.bg, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
       <MaterialIcons name={icon} size={18} color={t.color} />
     </Pressable>
   );
@@ -1253,7 +1319,7 @@ function isSameDay(a, b) {
 
 function getTimelineTypeUi(type) {
   if (type === 'reminder') {
-    return { label: 'HatÄ±rlatma', icon: 'notifications-active', bg: '#EEF6FF', border: '#D8EAFB', color: '#2D6C9E' };
+    return { label: 'Hatırlatma', icon: 'notifications-active', bg: '#EEF6FF', border: '#D8EAFB', color: '#2D6C9E' };
   }
   if (type === 'weight') {
     return { label: 'Kilo', icon: 'monitor-weight', bg: '#EEF9F4', border: '#D3ECDf', color: '#2A8A68' };
@@ -1431,21 +1497,22 @@ const styles = StyleSheet.create({
   },
   segmentRow: {
     flexDirection: 'row',
-    gap: 8,
-    flexWrap: 'wrap',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   segmentButton: {
-    flexGrow: 1,
-    minWidth: 104,
+    flex: 1,
+    minWidth: 0,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#D6E7F6',
     backgroundColor: '#F9FBFE',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   segmentButtonActive: {
     borderColor: '#94C5EA',
@@ -1454,7 +1521,7 @@ const styles = StyleSheet.create({
   segmentButtonText: {
     color: '#557B97',
     fontWeight: '700',
-    fontSize: 12,
+    fontSize: 11,
   },
   segmentButtonTextActive: {
     color: '#174D73',

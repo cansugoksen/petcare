@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
-import { Button, Card, Chip, Screen } from '@/components/pc/ui';
+import { Button, Card, Screen } from '@/components/pc/ui';
 import { PetCareTheme } from '@/constants/petcare-theme';
 import { formatDateTime } from '@/lib/date-utils';
-import { subscribePostLikeState, subscribeSocialFeed, togglePostLike } from '@/lib/petcare-db';
+import { enqueueSocialOutboxAction, flushSocialOutbox } from '@/lib/social-outbox';
+import {
+  blockSocialUser,
+  hideSocialPost,
+  reportSocialPost,
+  subscribeBlockedUsers,
+  subscribeHiddenPosts,
+  setPostLikeState,
+  subscribePostLikeState,
+  subscribeSocialFeed,
+} from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
 
 const FILTERS = [
@@ -17,6 +27,8 @@ const FILTERS = [
   { key: 'mine', label: 'Benim' },
   { key: 'popular', label: 'Popüler' },
 ];
+
+const BASIC_BLOCKED_TERMS = ['escort', 'casino', 'betting', 'porn', 'adult'];
 
 export default function SocialTab() {
   return (
@@ -28,9 +40,12 @@ export default function SocialTab() {
 
 function SocialTabContent() {
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
   const [posts, setPosts] = useState([]);
   const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [blockedUserIds, setBlockedUserIds] = useState([]);
+  const [hiddenPostIds, setHiddenPostIds] = useState([]);
 
   useEffect(() => {
     const unsub = subscribeSocialFeed(
@@ -43,11 +58,24 @@ function SocialTabContent() {
     return unsub;
   }, []);
 
-  const stats = useMemo(() => {
-    const totalLikes = posts.reduce((sum, post) => sum + (post.likeCount || 0), 0);
-    const totalComments = posts.reduce((sum, post) => sum + (post.commentCount || 0), 0);
-    return { posts: posts.length, likes: totalLikes, comments: totalComments };
-  }, [posts]);
+  useEffect(() => {
+    if (!user?.uid) {
+      setBlockedUserIds([]);
+      setHiddenPostIds([]);
+      return undefined;
+    }
+    const unsubs = [
+      subscribeBlockedUsers(user.uid, setBlockedUserIds, () => {}),
+      subscribeHiddenPosts(user.uid, setHiddenPostIds, () => {}),
+    ];
+    return () => unsubs.forEach((fn) => fn?.());
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    flushSocialOutbox(user.uid).catch(() => {});
+    return undefined;
+  }, [user?.uid]);
 
   const storyItems = useMemo(() => {
     const seen = new Set();
@@ -59,6 +87,7 @@ function SocialTabContent() {
       seen.add(key);
       items.push({
         id: key,
+        postId: post.id,
         label,
         subtitle: post.petName ? 'Pet' : 'Kullanıcı',
         imageUrl: post.imageUrl || null,
@@ -69,7 +98,14 @@ function SocialTabContent() {
   const storyFeedItems = useMemo(() => [{ id: '__new', type: 'new' }, ...storyItems.map((item) => ({ ...item, type: 'story' }))], [storyItems]);
 
   const visiblePosts = useMemo(() => {
-    const rows = [...posts];
+    const blockedSet = new Set(blockedUserIds);
+    const hiddenSet = new Set(hiddenPostIds);
+    const rows = posts.filter((post) => {
+      if (hiddenSet.has(post.id)) return false;
+      if (post.ownerUid && blockedSet.has(post.ownerUid)) return false;
+      const caption = String(post.caption || '').toLowerCase();
+      return !BASIC_BLOCKED_TERMS.some((term) => term && caption.includes(term));
+    });
     if (activeFilter === 'mine') {
       return rows.filter((post) => post.ownerUid && user?.uid && post.ownerUid === user.uid);
     }
@@ -77,48 +113,106 @@ function SocialTabContent() {
       return rows.sort((a, b) => (b.likeCount || 0) + (b.commentCount || 0) - ((a.likeCount || 0) + (a.commentCount || 0)));
     }
     return rows;
-  }, [activeFilter, posts, user?.uid]);
+  }, [activeFilter, blockedUserIds, hiddenPostIds, posts, user?.uid]);
+
+  const handleHidePost = async (post) => {
+    if (!user?.uid || !post?.id) return;
+    try {
+      await hideSocialPost(user.uid, post.id, {
+        ownerUid: post.ownerUid || null,
+        caption: post.caption || '',
+      });
+      Alert.alert('Gizlendi', 'Bu gonderi artik akisinizda gosterilmeyecek.');
+    } catch (err) {
+      Alert.alert('Islem basarisiz', err?.message || 'Gonderi gizlenemedi.');
+    }
+  };
+
+  const handleBlockUser = async (post) => {
+    if (!user?.uid || !post?.ownerUid || post.ownerUid === user.uid) return;
+    try {
+      await blockSocialUser(user.uid, post.ownerUid, {
+        ownerName: post.ownerName || null,
+      });
+      Alert.alert('Kullanici engellendi', 'Bu kullanicinin paylasimlari artik akisinizda gosterilmeyecek.');
+    } catch (err) {
+      Alert.alert('Islem basarisiz', err?.message || 'Kullanici engellenemedi.');
+    }
+  };
+
+  const submitPostReport = async (post, reason) => {
+    if (!user?.uid || !post?.id) return;
+    try {
+      await reportSocialPost(user.uid, post.id, {
+        ownerUid: post.ownerUid || null,
+        reason,
+      });
+      Alert.alert('Sikayet alindi', 'Paylasim inceleme listesine eklendi.');
+    } catch (err) {
+      Alert.alert('Sikayet gonderilemedi', err?.message || 'Lutfen tekrar deneyin.');
+    }
+  };
+
+  const handleReportPost = (post) => {
+    Alert.alert('Sikayet nedeni', 'Bu paylasim neden sorunlu?', [
+      { text: 'Iptal', style: 'cancel' },
+      { text: 'Spam', onPress: () => submitPostReport(post, 'spam') },
+      { text: 'Siddet', onPress: () => submitPostReport(post, 'violence') },
+      { text: 'Nefret', onPress: () => submitPostReport(post, 'hate') },
+      { text: 'Diger', onPress: () => submitPostReport(post, 'other') },
+    ]);
+  };
+
+  const handleOpenPostActions = (post) => {
+    const isOwnPost = !!(user?.uid && post?.ownerUid && post.ownerUid === user.uid);
+    const actions = [
+      { text: 'Iptal', style: 'cancel' },
+      { text: 'Sikayet et', onPress: () => handleReportPost(post) },
+      { text: 'Gonderiyi gizle', onPress: () => handleHidePost(post) },
+    ];
+    if (!isOwnPost) {
+      actions.splice(2, 0, { text: 'Kullaniciyi engelle', style: 'destructive', onPress: () => handleBlockUser(post) });
+    }
+    Alert.alert('Paylasim secenekleri', undefined, actions);
+  };
 
   const featuredPost = visiblePosts[0] || null;
   const feedPosts = visiblePosts.slice(featuredPost ? 1 : 0);
+  const mediaWidth = Math.max(220, width - 68);
+  const mediaHeights = useMemo(
+    () => ({
+      default: Math.round(mediaWidth * 0.86),
+      compact: Math.round(mediaWidth * 0.74),
+      featured: Math.round(mediaWidth * 0.95),
+    }),
+    [mediaWidth]
+  );
 
   const listHeader = (
     <View style={styles.listHeaderStack}>
-      <Card style={styles.heroCard}>
-        <View style={styles.heroGlowA} />
-        <View style={styles.heroGlowB} />
-
-        <View style={styles.heroHeader}>
-          <View style={styles.heroIconWrap}>
-            <MaterialIcons name="hub" size={20} color="#2C5E86" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>Topluluk Akışı</Text>
-            <Text style={styles.heroSubtitle}>Paylaşımları keşfedin, yorum bırakın ve diğer pet sahipleriyle etkileşime geçin.</Text>
-          </View>
-        </View>
-
-        <View style={styles.heroStatsRow}>
-          <HeroStat label="Gönderi" value={stats.posts} icon="grid-view" tone="blue" />
-          <HeroStat label="Beğeni" value={stats.likes} icon="favorite" tone="rose" />
-          <HeroStat label="Yorum" value={stats.comments} icon="chat-bubble" tone="mint" />
-        </View>
-      </Card>
-
       <Card style={styles.composerCard}>
         <View style={styles.composerTopRow}>
-          <Pressable onPress={() => router.push('/social/new')} style={({ pressed }) => [styles.composerInputFake, pressed && { opacity: 0.9 }]}> 
+          <Pressable
+            onPress={() => router.push('/social/new')}
+            accessibilityRole="button"
+            accessibilityLabel="Yeni paylaşım oluştur"
+            hitSlop={8}
+            style={({ pressed }) => [styles.composerInputFake, pressed && { opacity: 0.9 }]}>
             <View style={styles.composerAvatarFake}>
               <MaterialIcons name="pets" size={16} color="#2B6089" />
             </View>
             <Text style={styles.composerPlaceholder}>Bugün petinizle ilgili bir şey paylaşın...</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/social/new')} style={({ pressed }) => [styles.composeFab, pressed && { opacity: 0.88 }]}> 
+          <Pressable
+            onPress={() => router.push('/social/new')}
+            accessibilityRole="button"
+            accessibilityLabel="Paylaşım oluştur"
+            hitSlop={8}
+            style={({ pressed }) => [styles.composeFab, pressed && { opacity: 0.88 }]}>
             <MaterialIcons name="add" size={20} color="#FFFFFF" />
           </Pressable>
         </View>
         <View style={styles.composerFooter}>
-          <Chip label="Fotoğraf yükleme bakımda" tone="warning" />
           <Text style={styles.composerFooterText}>Metin odaklı gönderi paylaşabilirsiniz.</Text>
         </View>
       </Card>
@@ -126,24 +220,34 @@ function SocialTabContent() {
       <View style={styles.storiesSection}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Hikâyeler</Text>
-          <Pressable onPress={() => Alert.alert('Yakında', 'Hikâye özelliği sonraki aşamada eklenecek.')}>
+          <Pressable
+            onPress={() => {
+              if (storyItems[0]?.postId) {
+                router.push(`/social/${storyItems[0].postId}`);
+                return;
+              }
+              setActiveFilter('all');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Tüm hikayeleri gör"
+            hitSlop={8}>
             <Text style={styles.sectionLink}>Tümünü Gör</Text>
           </Pressable>
         </View>
-        <FlatList
-          data={storyFeedItems}
+        <ScrollView
           horizontal
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) =>
-            item.type === 'new' ? <StoryBubbleNew onPress={() => router.push('/social/new')} /> : <StoryBubble item={item} />
-          }
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.storyRowWrap}
-          removeClippedSubviews
-          initialNumToRender={8}
-          maxToRenderPerBatch={10}
-          windowSize={5}
-        />
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled>
+          {storyFeedItems.map((item) =>
+            item.type === 'new' ? (
+              <StoryBubbleNew key={item.id} onPress={() => router.push('/social/new')} />
+            ) : (
+              <StoryBubble key={item.id} item={item} onPress={() => (item.postId ? router.push(`/social/${item.postId}`) : null)} />
+            )
+          )}
+        </ScrollView>
       </View>
 
       <View style={styles.filtersSection}>
@@ -152,6 +256,9 @@ function SocialTabContent() {
             <Pressable
               key={filter.key}
               onPress={() => setActiveFilter(filter.key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Filtre: ${filter.label}`}
+              hitSlop={6}
               style={({ pressed }) => [styles.filterPill, activeFilter === filter.key && styles.filterPillActive, pressed && { opacity: 0.88 }]}> 
               <Text style={[styles.filterPillText, activeFilter === filter.key && styles.filterPillTextActive]}>{filter.label}</Text>
             </Pressable>
@@ -168,22 +275,36 @@ function SocialTabContent() {
         </Card>
       ) : null}
 
-      {featuredPost ? <FeaturedPostCard post={featuredPost} currentUid={user?.uid} /> : null}
+      {featuredPost ? (
+        <FeaturedPostCard
+          post={featuredPost}
+          currentUid={user?.uid}
+          onOpenActions={handleOpenPostActions}
+          mediaHeights={mediaHeights}
+        />
+      ) : null}
     </View>
   );
 
   return (
     <Screen
       title="Sosyal"
-      subtitle="Paylaşımları keşfet, beğen ve yorumlarla etkileşime geç."
-      right={<Button title="+ Paylaş" onPress={() => router.push('/social/new')} />}
       scroll={false}
       contentStyle={styles.screenContent}
     >
       <FlatList
+        style={styles.feedList}
         data={feedPosts}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <SocialPostCard post={item} currentUid={user?.uid} compact />}
+        renderItem={({ item }) => (
+          <SocialPostCard
+            post={item}
+            currentUid={user?.uid}
+            compact
+            onOpenActions={handleOpenPostActions}
+            mediaHeights={mediaHeights}
+          />
+        )}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
           visiblePosts.length === 0 ? (
@@ -204,7 +325,7 @@ function SocialTabContent() {
         maxToRenderPerBatch={8}
         windowSize={7}
         updateCellsBatchingPeriod={50}
-        removeClippedSubviews
+        removeClippedSubviews={false}
       />
     </Screen>
   );
@@ -212,7 +333,12 @@ function SocialTabContent() {
 
 function StoryBubbleNew({ onPress }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.storyBubbleWrap, pressed && { opacity: 0.88 }]}> 
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Yeni hikaye veya paylaşım oluştur"
+      hitSlop={8}
+      style={({ pressed }) => [styles.storyBubbleWrap, pressed && { opacity: 0.88 }]}>
       <View style={[styles.storyRing, styles.storyRingNew]}>
         <View style={[styles.storyInner, styles.storyInnerNew]}>
           <MaterialIcons name="add" size={20} color="#2C5E86" />
@@ -224,9 +350,14 @@ function StoryBubbleNew({ onPress }) {
   );
 }
 
-function StoryBubble({ item }) {
+function StoryBubble({ item, onPress }) {
   return (
-    <Pressable onPress={() => Alert.alert('Yakında', 'Hikâye detayı sonraki aşamada eklenecek.')} style={({ pressed }) => [styles.storyBubbleWrap, pressed && { opacity: 0.88 }]}> 
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.label} hikaye detayı`}
+      hitSlop={8}
+      style={({ pressed }) => [styles.storyBubbleWrap, pressed && { opacity: 0.88 }]}>
       <View style={styles.storyRing}>
         <View style={styles.storyInner}>
           {item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={styles.storyImage} contentFit="cover" /> : <MaterialIcons name="pets" size={18} color="#3D6B93" />}
@@ -238,11 +369,19 @@ function StoryBubble({ item }) {
   );
 }
 
-function FeaturedPostCard({ post, currentUid }) {
-  return <SocialPostCard post={post} currentUid={currentUid} featured />;
+function FeaturedPostCard({ post, currentUid, onOpenActions, mediaHeights }) {
+  return (
+    <SocialPostCard
+      post={post}
+      currentUid={currentUid}
+      featured
+      onOpenActions={onOpenActions}
+      mediaHeights={mediaHeights}
+    />
+  );
 }
 
-function SocialPostCard({ post, currentUid, compact = false, featured = false }) {
+function SocialPostCard({ post, currentUid, compact = false, featured = false, onOpenActions, mediaHeights }) {
   const [liked, setLiked] = useState(false);
   const [likeBusy, setLikeBusy] = useState(false);
 
@@ -253,11 +392,24 @@ function SocialPostCard({ post, currentUid, compact = false, featured = false })
 
   const handleToggleLike = async () => {
     if (!currentUid || likeBusy) return;
+    const desiredLiked = !liked;
+    setLiked(desiredLiked);
     try {
       setLikeBusy(true);
-      await togglePostLike(post.id, currentUid);
+      await setPostLikeState(post.id, currentUid, desiredLiked);
     } catch (err) {
-      Alert.alert('Beğeni hatası', err.message);
+      const queued = await enqueueSocialOutboxAction({
+        type: 'set_like',
+        uid: currentUid,
+        postId: post.id,
+        desiredLiked,
+      });
+      if (queued) {
+        Alert.alert('Çevrimdışı işlem', 'Beğeni işlemi kuyruğa alındı. İnternet gelince senkronlanacak.');
+      } else {
+        setLiked(!desiredLiked);
+        Alert.alert('Beğeni hatası', err.message);
+      }
     } finally {
       setLikeBusy(false);
     }
@@ -265,9 +417,20 @@ function SocialPostCard({ post, currentUid, compact = false, featured = false })
 
   const ownerName = post.ownerName || 'PetCare Kullanıcısı';
 
+  const mediaHeight = featured
+    ? mediaHeights?.featured || 260
+    : compact
+      ? mediaHeights?.compact || 188
+      : mediaHeights?.default || 226;
+
   return (
     <Card style={[styles.postCard, featured && styles.postCardFeatured, compact && styles.postCardCompact]}>
-      <Pressable onPress={() => router.push(`/social/${post.id}`)} style={({ pressed }) => [styles.postPressArea, pressed && { opacity: 0.97 }]}> 
+      <Pressable
+        onPress={() => router.push(`/social/${post.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${ownerName} paylaşım detayını aç`}
+        hitSlop={6}
+        style={({ pressed }) => [styles.postPressArea, pressed && { opacity: 0.97 }]}>
         <View style={styles.postHeader}>
           <View style={styles.avatarWrap}>
             <View style={styles.avatarGlow} />
@@ -289,14 +452,28 @@ function SocialPostCard({ post, currentUid, compact = false, featured = false })
             <Text style={styles.postMeta}>{formatDateTime(post.createdAt)}</Text>
           </View>
 
-          <Pressable onPress={() => Alert.alert('Yakında', 'Gönderi menüsü sonraki aşamada eklenecek.')} style={({ pressed }) => [styles.menuBtn, pressed && { opacity: 0.85 }]}> 
+          <Pressable
+            onPress={() => onOpenActions?.(post)}
+            accessibilityRole="button"
+            accessibilityLabel="Paylaşım seçenekleri"
+            hitSlop={8}
+            style={({ pressed }) => [styles.menuBtn, pressed && { opacity: 0.85 }]}>
             <MaterialIcons name="more-horiz" size={18} color="#6E8EA5" />
           </Pressable>
         </View>
 
         {post.imageUrl ? (
           <View style={styles.imageShell}>
-            <Image source={{ uri: post.imageUrl }} style={[styles.postImage, compact && styles.postImageCompact, featured && styles.postImageFeatured]} contentFit="cover" />
+            <Image
+              source={{ uri: post.imageUrl }}
+              style={[
+                styles.postImage,
+                { height: mediaHeight },
+                compact && styles.postImageCompact,
+                featured && styles.postImageFeatured,
+              ]}
+              contentFit="cover"
+            />
           </View>
         ) : (
           <View style={[styles.imagePlaceholder, compact && styles.imagePlaceholderCompact, featured && styles.imagePlaceholderFeatured]}>
@@ -320,33 +497,27 @@ function SocialPostCard({ post, currentUid, compact = false, featured = false })
       </Pressable>
 
       <View style={styles.actionsRow}>
-        <Pressable onPress={handleToggleLike} style={({ pressed }) => [styles.actionBtn, styles.primaryActionBtn, liked && styles.primaryActionBtnLiked, pressed && { opacity: 0.9 }]}> 
+        <Pressable
+          onPress={handleToggleLike}
+          accessibilityRole="button"
+          accessibilityLabel={liked ? 'Beğeniyi kaldır' : 'Beğen'}
+          hitSlop={8}
+          style={({ pressed }) => [styles.actionBtn, styles.primaryActionBtn, liked && styles.primaryActionBtnLiked, pressed && { opacity: 0.9 }]}>
           <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={18} color={liked ? '#C63A48' : '#2C5E86'} />
           <Text style={[styles.actionText, liked && styles.actionTextLiked]}>{liked ? 'Beğenildi' : 'Beğen'}</Text>
         </Pressable>
 
-        <Pressable onPress={() => router.push(`/social/${post.id}`)} style={({ pressed }) => [styles.actionBtn, styles.secondaryActionBtn, pressed && { opacity: 0.9 }]}> 
+        <Pressable
+          onPress={() => router.push(`/social/${post.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel="Yorumları aç"
+          hitSlop={8}
+          style={({ pressed }) => [styles.actionBtn, styles.secondaryActionBtn, pressed && { opacity: 0.9 }]}>
           <MaterialIcons name="chat-bubble-outline" size={18} color="#2C5E86" />
           <Text style={styles.actionText}>Yorumlar</Text>
         </Pressable>
       </View>
     </Card>
-  );
-}
-
-function HeroStat({ icon, label, value, tone }) {
-  const tones = {
-    blue: { bg: '#EEF6FF', border: '#DCEAF8', icon: '#47759A', text: '#2B5D84', sub: '#7390A6' },
-    rose: { bg: '#FFF4F7', border: '#F2D6DE', icon: '#C25A6F', text: '#9E3850', sub: '#A67683' },
-    mint: { bg: '#F2FBF7', border: '#D9EEE4', icon: '#2E9673', text: '#22664E', sub: '#628C79' },
-  };
-  const t = tones[tone] || tones.blue;
-  return (
-    <View style={[styles.heroStatCard, { backgroundColor: t.bg, borderColor: t.border }]}> 
-      <MaterialIcons name={icon} size={14} color={t.icon} />
-      <Text style={[styles.heroStatValue, { color: t.text }]}>{value}</Text>
-      <Text style={[styles.heroStatLabel, { color: t.sub }]}>{label}</Text>
-    </View>
   );
 }
 
@@ -361,98 +532,32 @@ function MetaStat({ icon, value, label, tone = 'sky' }) {
 }
 
 const metaStatTones = {
-  sky: { bg: '#F5F9FC', border: '#E3ECF3', icon: '#6E8EA6', text: '#6F8EA7' },
-  rose: { bg: '#FFF5F7', border: '#F2D6DC', icon: '#C15A6D', text: '#A2606F' },
+  sky: { bg: '#F2F8F4', border: '#DCE9E0', icon: '#4F7C6F', text: '#547B71' },
+  rose: { bg: '#FFF6F1', border: '#F1DED2', icon: '#B97A4C', text: '#996A49' },
 };
 
 const styles = StyleSheet.create({
   screenContent: {
     flex: 1,
+    minHeight: 0,
     paddingBottom: 0,
     gap: 0,
   },
+  feedList: {
+    flex: 1,
+    minHeight: 0,
+  },
   feedListContent: {
+    flexGrow: 1,
     gap: 14,
-    paddingBottom: 20,
+    paddingBottom: 132,
   },
   listHeaderStack: {
     gap: 14,
   },
-  heroCard: {
-    backgroundColor: '#F3F9FF',
-    borderColor: '#D9E9F6',
-    gap: 12,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  heroGlowA: {
-    position: 'absolute',
-    top: -34,
-    right: -18,
-    width: 120,
-    height: 120,
-    borderRadius: 999,
-    backgroundColor: 'rgba(122, 186, 247, 0.16)',
-  },
-  heroGlowB: {
-    position: 'absolute',
-    bottom: -34,
-    left: -18,
-    width: 96,
-    height: 96,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 158, 180, 0.10)',
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  heroIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#E6F1FB',
-    borderWidth: 1,
-    borderColor: '#D2E4F4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroTitle: {
-    color: '#285A81',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  heroSubtitle: {
-    color: '#6B8BA4',
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  heroStatCard: {
-    flex: 1,
-    minHeight: 60,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 2,
-  },
-  heroStatValue: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  heroStatLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
   composerCard: {
     gap: 10,
-    borderColor: '#E0EAF3',
+    borderColor: '#DDE8DF',
   },
   composerTopRow: {
     flexDirection: 'row',
@@ -464,8 +569,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DDE8F2',
-    backgroundColor: '#F9FBFD',
+    borderColor: '#D8E6DC',
+    backgroundColor: '#FBFDFC',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
@@ -475,14 +580,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 10,
-    backgroundColor: '#E9F3FD',
+    backgroundColor: '#E8F3EC',
     borderWidth: 1,
-    borderColor: '#D6E7F7',
+    borderColor: '#D5E7DC',
     alignItems: 'center',
     justifyContent: 'center',
   },
   composerPlaceholder: {
-    color: '#6E8EA7',
+    color: '#617D74',
     fontSize: 12,
     flex: 1,
   },
@@ -503,7 +608,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   composerFooterText: {
-    color: '#7A98AD',
+    color: '#6D867D',
     fontSize: 11,
     fontWeight: '600',
   },
@@ -516,7 +621,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    color: '#295A80',
+    color: '#215443',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -541,25 +646,25 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: 31,
     padding: 2,
-    backgroundColor: '#E4EEF7',
+    backgroundColor: '#E5F0E9',
     borderWidth: 1,
-    borderColor: '#D5E6F5',
+    borderColor: '#D4E5DB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   storyRingNew: {
-    backgroundColor: '#EAF5FF',
-    borderColor: '#CFE4F7',
+    backgroundColor: '#FBEFE0',
+    borderColor: '#F1DEC1',
   },
   storyInner: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#F8FBFE',
+    backgroundColor: '#FBFDFB',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E1EBF3',
+    borderColor: '#DFE9E1',
     overflow: 'hidden',
   },
   storyInnerNew: {
@@ -571,13 +676,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#EDF3F8',
   },
   storyLabel: {
-    color: '#305E84',
+    color: '#305C4E',
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
   },
   storySub: {
-    color: '#7A96AA',
+    color: '#708A81',
     fontSize: 10,
     textAlign: 'center',
   },
@@ -591,23 +696,23 @@ const styles = StyleSheet.create({
   },
   filterPill: {
     borderWidth: 1,
-    borderColor: '#DCE8F2',
-    backgroundColor: '#FBFDFF',
+    borderColor: '#D9E7DE',
+    backgroundColor: '#FBFDFC',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
   filterPillActive: {
-    backgroundColor: '#EAF4FD',
-    borderColor: '#CDE1F2',
+    backgroundColor: '#E8F4EE',
+    borderColor: '#CBE3D6',
   },
   filterPillText: {
-    color: '#6D8CA5',
+    color: '#648177',
     fontSize: 12,
     fontWeight: '600',
   },
   filterPillTextActive: {
-    color: '#2E628E',
+    color: '#215946',
   },
   errorCard: {
     borderColor: '#F2D0D5',
@@ -654,6 +759,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderColor: '#E0EAF3',
     backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
   },
   postCardFeatured: {
     borderColor: '#D4E6F8',
@@ -742,6 +848,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2EBF2',
   },
   imageShell: {
+    width: '100%',
+    alignSelf: 'stretch',
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
@@ -750,14 +858,14 @@ const styles = StyleSheet.create({
   },
   postImage: {
     width: '100%',
-    height: 220,
+    minHeight: 170,
     backgroundColor: '#EEF3F7',
   },
   postImageCompact: {
-    height: 180,
+    minHeight: 154,
   },
   postImageFeatured: {
-    height: 250,
+    minHeight: 190,
   },
   imagePlaceholder: {
     borderRadius: 14,

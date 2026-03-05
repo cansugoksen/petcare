@@ -1,4 +1,4 @@
-const path = require('path');
+?const path = require('path');
 const admin = require('firebase-admin');
 
 const serviceAccountPath = path.resolve(
@@ -238,3 +238,6 @@ main()
     console.error('Events backfill hatası:', error);
     process.exit(1);
   });
+
+
+
