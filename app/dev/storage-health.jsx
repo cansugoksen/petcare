@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
@@ -7,6 +7,7 @@ import { Button, Card, Chip, Screen } from '@/components/pc/ui';
 import { storageBucketCandidates } from '@/lib/firebase';
 import { pickImageFromLibrary, uploadPetPhoto, uploadSocialPostImage } from '@/lib/media';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function DevStorageHealthRoute() {
   return (
@@ -33,13 +34,13 @@ function DevStorageHealthScreen() {
       setSelectedAsset(asset);
       setLastError('');
     } catch (err) {
-      Alert.alert('Görsel seçilemedi', err.message);
+      showAppDialog('Görsel seçilemedi', err.message);
     }
   };
 
   const runPetUploadTest = async () => {
     if (!selectedAsset?.uri) {
-      Alert.alert('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
+      showAppDialog('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
       return;
     }
 
@@ -49,10 +50,10 @@ function DevStorageHealthScreen() {
       const petId = `debug-${Date.now()}`;
       const result = await uploadPetPhoto({ uid: user.uid, petId, uri: selectedAsset.uri });
       setPetUploadResult({ ...result, petId, testedAt: new Date().toISOString() });
-      Alert.alert('Pet upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
+      showAppDialog('Pet upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
     } catch (err) {
       setLastError(err.message || 'Bilinmeyen hata');
-      Alert.alert('Pet upload testi başarısız', err.message);
+      showAppDialog('Pet upload testi başarısız', err.message);
     } finally {
       setBusy('');
     }
@@ -60,7 +61,7 @@ function DevStorageHealthScreen() {
 
   const runSocialUploadTest = async () => {
     if (!selectedAsset?.uri) {
-      Alert.alert('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
+      showAppDialog('Önce görsel seçin', 'Test için galeriden bir görsel seçmelisiniz.');
       return;
     }
 
@@ -69,10 +70,10 @@ function DevStorageHealthScreen() {
       setLastError('');
       const result = await uploadSocialPostImage({ uid: user.uid, uri: selectedAsset.uri });
       setSocialUploadResult({ ...result, testedAt: new Date().toISOString() });
-      Alert.alert('Sosyal upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
+      showAppDialog('Sosyal upload testi başarılı', 'Firebase Storage yükleme tamamlandı.');
     } catch (err) {
       setLastError(err.message || 'Bilinmeyen hata');
-      Alert.alert('Sosyal upload testi başarısız', err.message);
+      showAppDialog('Sosyal upload testi başarısız', err.message);
     } finally {
       setBusy('');
     }

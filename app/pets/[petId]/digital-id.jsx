@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Share, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Share, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -15,6 +15,7 @@ import {
   upsertPetQrProfile,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const DEFAULT_VISIBLE_FIELDS = {
   ownerName: true,
@@ -115,9 +116,9 @@ function PetDigitalIdScreen({ petId }) {
       };
       await upsertPetQrProfile(user.uid, petId, privatePayload);
       await upsertPublicPetProfileSnapshot(token, buildPublicQrSnapshot({ pet, privatePayload, ownerUid: user.uid }));
-      Alert.alert('Hazır', 'Dijital kimlik / QR kart profili kaydedildi.');
+      showAppDialog('Hazır', 'Dijital kimlik / QR kart profili kaydedildi.');
     } catch (err) {
-      Alert.alert('Hata', err.message || 'QR kart kaydedilemedi.');
+      showAppDialog('Hata', err.message || 'QR kart kaydedilemedi.');
     } finally {
       setBusy(false);
     }
@@ -125,7 +126,7 @@ function PetDigitalIdScreen({ petId }) {
 
   const rotateToken = async () => {
     if (!user?.uid || !petId || !pet) return;
-    Alert.alert('QR bağlantısını yenile', 'Eski QR linki geçersiz olacak. Devam edilsin mi?', [
+    showAppDialog('QR bağlantısını yenile', 'Eski QR linki geçersiz olacak. Devam edilsin mi?', [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Yenile',
@@ -145,9 +146,9 @@ function PetDigitalIdScreen({ petId }) {
               nextToken,
               buildPublicQrSnapshot({ pet, privatePayload: nextPayload, ownerUid: user.uid })
             );
-            Alert.alert('Yenilendi', 'Yeni QR linki oluşturuldu.');
+            showAppDialog('Yenilendi', 'Yeni QR linki oluşturuldu.');
           } catch (err) {
-            Alert.alert('Hata', err.message || 'QR token yenilenemedi.');
+            showAppDialog('Hata', err.message || 'QR token yenilenemedi.');
           } finally {
             setBusy(false);
           }
@@ -158,7 +159,7 @@ function PetDigitalIdScreen({ petId }) {
 
   const sharePublicLink = async () => {
     if (!publicUrl) {
-      Alert.alert('QR linki yok', 'Önce QR kart profilini oluşturun.');
+      showAppDialog('QR linki yok', 'Önce QR kart profilini oluşturun.');
       return;
     }
     try {

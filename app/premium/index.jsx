@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -10,6 +10,7 @@ import { BILLING_COMPLIANCE_NOTES, MONETIZATION_LINKS } from '@/constants/moneti
 import { startStripeCheckoutFlow, syncSubscriptionPlan } from '@/lib/billing';
 import { SUBSCRIPTION_PLANS, getUserPlan, isPremiumUser } from '@/lib/monetization';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const MONTHLY_PRICE_ID = process.env.EXPO_PUBLIC_STRIPE_PRICE_MONTHLY || '';
 const YEARLY_PRICE_ID = process.env.EXPO_PUBLIC_STRIPE_PRICE_YEARLY || '';
@@ -76,24 +77,24 @@ function PremiumScreen() {
   const openExternalLink = async (url, fallbackLabel) => {
     const safeUrl = String(url || '').trim();
     if (!safeUrl) {
-      Alert.alert('Link tanimli degil', `${fallbackLabel} baglantisini env ayarindan ekleyin.`);
+      showAppDialog('Link tanimli degil', `${fallbackLabel} baglantisini env ayarindan ekleyin.`);
       return;
     }
     try {
       await Linking.openURL(safeUrl);
     } catch (err) {
-      Alert.alert('Link acilamadi', err?.message || 'Baglanti acilamadi.');
+      showAppDialog('Link acilamadi', err?.message || 'Baglanti acilamadi.');
     }
   };
 
   const handleCheckout = async (planItem) => {
     if (!user?.uid) return;
     if (!billingConsentAccepted) {
-      Alert.alert('Onay gerekli', 'Abonelik kosullarini kabul etmeden satin alma baslatilamaz.');
+      showAppDialog('Onay gerekli', 'Abonelik kosullarini kabul etmeden satin alma baslatilamaz.');
       return;
     }
     if (!planItem?.priceId) {
-      Alert.alert('Eksik ayar', `${planItem.title} icin Stripe Price ID tanimli degil.`);
+      showAppDialog('Eksik ayar', `${planItem.title} icin Stripe Price ID tanimli degil.`);
       return;
     }
 
@@ -103,9 +104,9 @@ function PremiumScreen() {
         uid: user.uid,
         priceId: planItem.priceId,
       });
-      Alert.alert('Odeme sayfasi acildi', 'Odemenizi tamamladiktan sonra "Abonelik Durumunu Yenile" butonuna basin.');
+      showAppDialog('Odeme sayfasi acildi', 'Odemenizi tamamladiktan sonra "Abonelik Durumunu Yenile" butonuna basin.');
     } catch (err) {
-      Alert.alert('Checkout hatasi', err?.message || 'Odeme oturumu baslatilamadi.');
+      showAppDialog('Checkout hatasi', err?.message || 'Odeme oturumu baslatilamadi.');
     } finally {
       setBusyKey('');
     }
@@ -117,12 +118,12 @@ function PremiumScreen() {
       setSyncing(true);
       const active = await syncSubscriptionPlan(user.uid);
       if (active) {
-        Alert.alert('Premium aktif', 'Abonelik dogrulandi ve planiniz guncellendi.');
+        showAppDialog('Premium aktif', 'Abonelik dogrulandi ve planiniz guncellendi.');
       } else {
-        Alert.alert('Abonelik bulunamadi', 'Aktif abonelik kaydi bulunamadi.');
+        showAppDialog('Abonelik bulunamadi', 'Aktif abonelik kaydi bulunamadi.');
       }
     } catch (err) {
-      Alert.alert('Senkronizasyon hatasi', err?.message || 'Abonelik durumu alinamadi.');
+      showAppDialog('Senkronizasyon hatasi', err?.message || 'Abonelik durumu alinamadi.');
     } finally {
       setSyncing(false);
     }

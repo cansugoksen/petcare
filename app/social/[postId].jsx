@@ -1,18 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Animated,
-  FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Animated, FlatList, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams } from 'expo-router';
@@ -35,6 +22,7 @@ import {
   toggleSavedPost,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function SocialPostDetailRoute() {
   return (
@@ -229,10 +217,10 @@ function SocialPostDetailScreen() {
         desiredLiked,
       });
       if (queued) {
-        Alert.alert('Cevrimdisi islem', 'Begeni islemi kuyruga alindi. Internet gelince senkronlanacak.');
+        showAppDialog('Cevrimdisi islem', 'Begeni islemi kuyruga alindi. Internet gelince senkronlanacak.');
       } else {
         setLiked(!desiredLiked);
-        Alert.alert('Beğeni hatası', err.message);
+        showAppDialog('Beğeni hatası', err.message);
       }
     } finally {
       setLikeBusy(false);
@@ -244,7 +232,7 @@ function SocialPostDetailScreen() {
 
     const text = commentText.trim();
     if (!text) {
-      Alert.alert('Yorum gerekli', 'Lütfen yorum alanını doldurun.');
+      showAppDialog('Yorum gerekli', 'Lütfen yorum alanını doldurun.');
       return;
     }
 
@@ -268,9 +256,9 @@ function SocialPostDetailScreen() {
       });
       if (queued) {
         setCommentText('');
-        Alert.alert('Cevrimdisi islem', 'Yorum kuyruga alindi. Internet gelince otomatik gonderilecek.');
+        showAppDialog('Cevrimdisi islem', 'Yorum kuyruga alindi. Internet gelince otomatik gonderilecek.');
       } else {
-        Alert.alert('Yorum gönderilemedi', err.message);
+        showAppDialog('Yorum gönderilemedi', err.message);
       }
     } finally {
       setCommentBusy(false);
@@ -288,7 +276,7 @@ function SocialPostDetailScreen() {
         caption: post.caption || '',
       });
     } catch (err) {
-      Alert.alert('Kaydetme hatasi', err.message);
+      showAppDialog('Kaydetme hatasi', err.message);
     } finally {
       setSaveBusy(false);
     }
@@ -302,7 +290,7 @@ function SocialPostDetailScreen() {
       lines.push(`PetCare gonderisi: ${id}`);
       await Share.share({ message: lines.join('\n') });
     } catch (err) {
-      Alert.alert('Paylasim hatasi', err?.message || 'Paylasim acilamadi.');
+      showAppDialog('Paylasim hatasi', err?.message || 'Paylasim acilamadi.');
     }
   };
 
@@ -313,9 +301,9 @@ function SocialPostDetailScreen() {
         ownerUid: post.ownerUid || null,
         caption: post.caption || '',
       });
-      Alert.alert('Gizlendi', 'Bu gonderi akisinizdan gizlendi.');
+      showAppDialog('Gizlendi', 'Bu gonderi akisinizdan gizlendi.');
     } catch (err) {
-      Alert.alert('Islem basarisiz', err?.message || 'Gonderi gizlenemedi.');
+      showAppDialog('Islem basarisiz', err?.message || 'Gonderi gizlenemedi.');
     }
   };
 
@@ -325,9 +313,9 @@ function SocialPostDetailScreen() {
       await blockSocialUser(user.uid, post.ownerUid, {
         ownerName: post.ownerName || null,
       });
-      Alert.alert('Kullanici engellendi', 'Bu kullanicinin paylasimlari gizlenecek.');
+      showAppDialog('Kullanici engellendi', 'Bu kullanicinin paylasimlari gizlenecek.');
     } catch (err) {
-      Alert.alert('Islem basarisiz', err?.message || 'Kullanici engellenemedi.');
+      showAppDialog('Islem basarisiz', err?.message || 'Kullanici engellenemedi.');
     }
   };
 
@@ -338,14 +326,14 @@ function SocialPostDetailScreen() {
         ownerUid: post.ownerUid || null,
         reason,
       });
-      Alert.alert('Sikayet alindi', 'Paylasim incelemeye gonderildi.');
+      showAppDialog('Sikayet alindi', 'Paylasim incelemeye gonderildi.');
     } catch (err) {
-      Alert.alert('Sikayet gonderilemedi', err?.message || 'Lutfen tekrar deneyin.');
+      showAppDialog('Sikayet gonderilemedi', err?.message || 'Lutfen tekrar deneyin.');
     }
   };
 
   const handleReportPost = () => {
-    Alert.alert('Sikayet nedeni', 'Bu paylasim neden sorunlu?', [
+    showAppDialog('Sikayet nedeni', 'Bu paylasim neden sorunlu?', [
       { text: 'Iptal', style: 'cancel' },
       { text: 'Spam', onPress: () => submitReport('spam') },
       { text: 'Siddet', onPress: () => submitReport('violence') },
@@ -364,7 +352,7 @@ function SocialPostDetailScreen() {
     if (!isOwnPost) {
       actions.splice(2, 0, { text: 'Kullaniciyi engelle', style: 'destructive', onPress: handleBlockUser });
     }
-    Alert.alert('Paylasim secenekleri', undefined, actions);
+    showAppDialog('Paylasim secenekleri', undefined, actions);
   };
 
   const playDoubleTapHeart = () => {

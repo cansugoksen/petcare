@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -10,6 +10,7 @@ import { PetCareTheme } from '@/constants/petcare-theme';
 import { pickSocialMediaFromLibrary, uploadSocialPostMedia } from '@/lib/media';
 import { createSocialPost } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 function isVideoAsset(asset) {
   if (!asset) return false;
@@ -52,7 +53,7 @@ function NewSocialPostScreen() {
       if (!asset) return;
       setSelectedMedia(asset);
     } catch (err) {
-      Alert.alert('Medya seçilemedi', err?.message || 'Dosya seçilemedi.');
+      showAppDialog('Medya seçilemedi', err?.message || 'Dosya seçilemedi.');
     }
   };
 
@@ -87,7 +88,7 @@ function NewSocialPostScreen() {
         caption: caption.trim() || '',
       });
 
-      Alert.alert('Başarılı', 'Paylaşım oluşturuldu.');
+      showAppDialog('Başarılı', 'Paylaşım oluşturuldu.');
       router.replace('/(tabs)/social');
     } catch (err) {
       setError(err?.message || 'Paylaşım oluşturulamadı.');

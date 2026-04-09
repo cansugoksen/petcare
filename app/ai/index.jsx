@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -16,6 +16,7 @@ import {
   subscribeWeights,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const TASKS = [
   {
@@ -160,7 +161,7 @@ function AiAssistantScreen() {
 
   const handleRun = async () => {
     if (!selectedPet) {
-      Alert.alert('Pet seçin', 'Önce bir pet seçmeniz gerekiyor.');
+      showAppDialog('Pet seçin', 'Önce bir pet seçmeniz gerekiyor.');
       return;
     }
 
@@ -210,7 +211,7 @@ function AiAssistantScreen() {
       setLastSource(source);
       setResult(next);
     } catch (err) {
-      Alert.alert('AI Asistan', err.message || 'Özet hazırlanırken bir hata oluştu.');
+      showAppDialog('AI Asistan', err.message || 'Özet hazırlanırken bir hata oluştu.');
     } finally {
       setBusy(false);
     }
@@ -225,7 +226,7 @@ function AiAssistantScreen() {
         message: text,
       });
     } catch (err) {
-      Alert.alert('Paylaşım', err.message || 'Paylaşım başlatılamadı.');
+      showAppDialog('Paylaşım', err.message || 'Paylaşım başlatılamadı.');
     }
   };
 

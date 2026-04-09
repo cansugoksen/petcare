@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -11,6 +11,7 @@ import { parseInputDateTime, toInputDateTime } from '@/lib/date-utils';
 import { pickDocumentFile, pickImageFromLibrary, uploadDocumentFile } from '@/lib/media';
 import { getDocument, updateDocument } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const DOC_TYPES = [
   { key: 'vaccineCard', label: 'Aşı Kartı', icon: 'medical-services' },
@@ -113,7 +114,7 @@ function EditDocumentScreen({ petId, documentId }) {
       setFileType('image');
       setFileUri(asset.uri || '');
     } catch (err) {
-      Alert.alert('Fotoğraf seçilemedi', err?.message || 'Galeriden belge fotoğrafı alınamadı.');
+      showAppDialog('Fotoğraf seçilemedi', err?.message || 'Galeriden belge fotoğrafı alınamadı.');
     } finally {
       setPickingFile(false);
     }
@@ -132,7 +133,7 @@ function EditDocumentScreen({ petId, documentId }) {
       else if (mime.startsWith('image/')) setFileType('image');
       else setFileType('other');
     } catch (err) {
-      Alert.alert('Belge seçilemedi', err?.message || 'Dosya seçimi sırasında hata oluştu.');
+      showAppDialog('Belge seçilemedi', err?.message || 'Dosya seçimi sırasında hata oluştu.');
     } finally {
       setPickingFile(false);
     }

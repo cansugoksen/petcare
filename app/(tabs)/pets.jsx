@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -10,6 +10,7 @@ import { getPetSpeciesLabel, PetCareTheme } from '@/constants/petcare-theme';
 import { deleteLocalFileIfExists } from '@/lib/media';
 import { deletePet, subscribePets, subscribeSharedPet, subscribeSharedPetMemberships } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function PetsTab() {
   return (
@@ -113,11 +114,11 @@ function PetsTabContent() {
 
   const handleDelete = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('Bilgi', 'Ortak pet kaydı bu ekrandan silinemez.');
+      showAppDialog('Bilgi', 'Ortak pet kaydı bu ekrandan silinemez.');
       return;
     }
 
-    Alert.alert('Pet silinsin mi?', `${pet.name} kaydı ve alt verileri silinecek.`, [
+    showAppDialog('Pet silinsin mi?', `${pet.name} kaydı ve alt verileri silinecek.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
@@ -127,9 +128,9 @@ function PetsTabContent() {
             setDeletingId(pet.id);
             await deletePet(user.uid, pet.id);
             await deleteLocalFileIfExists(pet.photoLocalPath || pet.photoLocalUri);
-            Alert.alert('Silindi', `${pet.name} kaydı silindi.`);
+            showAppDialog('Silindi', `${pet.name} kaydı silindi.`);
           } catch (err) {
-            Alert.alert('Hata', err.message);
+            showAppDialog('Hata', err.message);
           } finally {
             setDeletingId(null);
           }
@@ -140,7 +141,7 @@ function PetsTabContent() {
 
   const handleOpenPet = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('Hazırlanıyor', 'Ortak pet detay ekranı yeni veri modeline taşınıyor.');
+      showAppDialog('Hazırlanıyor', 'Ortak pet detay ekranı yeni veri modeline taşınıyor.');
       return;
     }
     router.push(`/pets/${pet.id}`);
@@ -148,7 +149,7 @@ function PetsTabContent() {
 
   const handleEditPet = (pet) => {
     if (pet._source === 'shared') {
-      Alert.alert('Hazırlanıyor', 'Ortak pet düzenleme akışı sonraki adımda açılacak.');
+      showAppDialog('Hazırlanıyor', 'Ortak pet düzenleme akışı sonraki adımda açılacak.');
       return;
     }
     router.push(`/pets/${pet.id}/edit`);
@@ -156,6 +157,7 @@ function PetsTabContent() {
 
   return (
     <Screen
+      withAppHeader
       title="Petlerim"
       subtitle="Kedi, köpek ve kuş profillerini tek yerden yönetin."
       right={<Button title="+ Ekle" onPress={() => router.push('/pets/new')} style={{ minWidth: 84 }} />}>
@@ -426,15 +428,19 @@ const styles = StyleSheet.create({
   summaryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    justifyContent: 'space-between',
+    marginTop: 2,
   },
   summaryMiniCard: {
-    width: '48.8%',
+    flexBasis: '48%',
+    maxWidth: '48%',
+    minWidth: '48%',
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 10,
     borderWidth: 1,
     gap: 2,
+    marginBottom: 8,
   },
   summaryDot: {
     width: 8,

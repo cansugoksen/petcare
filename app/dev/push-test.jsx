@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
@@ -8,6 +8,7 @@ import { formatDateTime } from '@/lib/date-utils';
 import { saveDeviceToken, subscribeDeviceTokens } from '@/lib/petcare-db';
 import { registerNativePushToken } from '@/lib/notifications';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function DevPushTestRoute() {
   return (
@@ -47,9 +48,9 @@ function DevPushTestScreen() {
       setLoading(true);
       const tokenData = await registerNativePushToken();
       await saveDeviceToken(user.uid, tokenData);
-      Alert.alert('Tamam', 'Cihaz tokeni kaydedildi.');
+      showAppDialog('Tamam', 'Cihaz tokeni kaydedildi.');
     } catch (err) {
-      Alert.alert('Push test kaydı başarısız', err.message);
+      showAppDialog('Push test kaydı başarısız', err.message);
     } finally {
       setLoading(false);
     }

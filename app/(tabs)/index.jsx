@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
-import { Card, Chip, Screen } from '@/components/pc/ui';
+import { Screen } from '@/components/pc/ui';
 import { PetCareTheme, reminderTypeLabels } from '@/constants/petcare-theme';
-import { formatDateTime, toDate } from '@/lib/date-utils';
+import { toDate } from '@/lib/date-utils';
+import { showAppDialog } from '@/lib/dialog';
 import { subscribePets, subscribeUpcomingReminders } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -19,7 +21,8 @@ export default function HomeTab() {
 }
 
 function HomeTabContent() {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
+  const { width } = useWindowDimensions();
   const [reminders, setReminders] = useState([]);
   const [pets, setPets] = useState([]);
   const [error, setError] = useState(null);
@@ -48,254 +51,224 @@ function HomeTabContent() {
     return () => unsubs.forEach((unsub) => unsub?.());
   }, [user?.uid]);
 
+  const greetingName = useMemo(() => {
+    const base = userProfile?.displayName || user?.displayName || userProfile?.email || user?.email || '';
+    if (!base) return '';
+    return String(base).split('@')[0].trim().split(/\s+/)[0];
+  }, [user?.displayName, user?.email, userProfile?.displayName, userProfile?.email]);
+
   const stats = useMemo(() => buildReminderStats(reminders, pets), [reminders, pets]);
-  const nearestReminder = reminders[0] || null;
-  const upcomingList = reminders.slice(0, 5);
+  const hero = useMemo(() => buildHeroData(pets, stats), [pets, stats]);
+  const appointmentCards = useMemo(() => buildAppointmentCards(reminders), [reminders]);
 
-  const handleQuickAction = (action) => {
-    if (action === 'addPet') {
-      router.push('/pets/new');
+  const sectionGap = 12;
+  const cardWidth = useMemo(() => Math.floor((width - 36 - sectionGap) / 2), [width]);
+  const heroImageWidth = useMemo(() => Math.min(136, Math.floor((width - 36) * 0.38)), [width]);
+  const heroImageHeight = useMemo(() => Math.round(heroImageWidth * 1.02), [heroImageWidth]);
+
+  const serviceRows = useMemo(
+    () => [
+      [
+        { key: 'vet', icon: 'medical-services', label: 'Veteriner', tone: 'accent', onPress: () => router.push('/nearby') },
+        { key: 'care', icon: 'content-cut', label: 'Bakım', tone: 'teal', onPress: () => (pets.length ? router.push(`/pets/${pets[0].id}`) : router.push('/(tabs)/pets')) },
+      ],
+      [
+        { key: 'training', icon: 'school', label: 'Eğitim', tone: 'amber', onPress: () => router.push('/ai') },
+        { key: 'food', icon: 'shopping-bag', label: 'Mama Siparişi', tone: 'blue', onPress: () => showAppDialog('Yakında', 'Mama siparişi modülü marketplace fazı ile birlikte açılacak.') },
+      ],
+    ],
+    [pets]
+  );
+
+  const handleHeroPress = () => {
+    if (pets.length) {
+      router.push(`/pets/${pets[0].id}`);
       return;
     }
 
-    if (!pets.length) {
-      Alert.alert('Önce pet ekleyin', 'Bu işlemi kullanmak için önce bir pet profili oluşturun.');
-      return;
-    }
-
-    if (pets.length === 1) {
-      const petId = pets[0].id;
-      if (action === 'addReminder') router.push(`/pets/${petId}/reminders/new`);
-      if (action === 'addWeight') router.push(`/pets/${petId}/weights/new`);
-      if (action === 'addLog') router.push(`/pets/${petId}/logs/new`);
-      return;
-    }
-
-    Alert.alert('Pet seçimi gerekli', 'İlgili kaydı eklemek için önce pet seçin.', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Petler', onPress: () => router.push('/(tabs)/pets') },
-    ]);
+    router.push('/pets/new');
   };
 
-  const handleStatPress = (key) => {
-    if (key === 'pets') {
-      router.push('/(tabs)/pets');
+  const handleAppointmentPress = (appointment) => {
+    if (appointment.preview) {
+      showAppDialog('Takvim görünümü', 'Takvim ve randevu ekranı Faz 4 ile birlikte bu alana bağlanacak.');
       return;
     }
 
-    if (!reminders.length) {
-      Alert.alert('Kayıt bulunmuyor', 'Henüz aktif bir hatırlatma bulunmuyor.');
-      return;
-    }
-
-    router.push(`/pets/${reminders[0].petId}`);
+    router.push(`/pets/${appointment.petId}`);
   };
 
   return (
-    <Screen title="PetCare" subtitle="Sağlık rutinlerini daha canlı ama sade bir panelden yönetin.">
-      <Card style={styles.heroCard}>
-        <View style={styles.heroGlowA} />
-        <View style={styles.heroGlowB} />
+    <Screen
+      withAppHeader
+      title={greetingName ? `Merhaba, ${greetingName}!` : 'Merhaba!'}
+      subtitle="Evcil dostlarınız nasıl?"
+      contentStyle={styles.screenContent}>
+      <DashboardHeroCard
+        title={hero.title}
+        badgeLabel={hero.badgeLabel}
+        imageUri={hero.imageUri}
+        imageWidth={heroImageWidth}
+        imageHeight={heroImageHeight}
+        rows={hero.rows}
+        onPress={handleHeroPress}
+      />
 
-        <View style={styles.heroHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroEyebrow}>Bugün</Text>
-            <Text style={styles.heroTitle}>{stats.todayCount > 0 ? `${stats.todayCount} hatırlatma` : 'Sakin gün'}</Text>
-            <Text style={styles.heroSubtitle}>
-              {nearestReminder
-                ? `${nearestReminder.petName || 'Pet'} için sıradaki kayıt hazır.`
-                : 'Bugün için planlı hatırlatma görünmüyor.'}
-            </Text>
-          </View>
-          <Chip label={stats.todayCount > 0 ? 'Planlı' : 'Boş'} tone={stats.todayCount > 0 ? 'warning' : 'primary'} />
+      <View style={styles.sectionWrap}>
+        <Text allowFontScaling={false} style={styles.sectionTitle}>Öne Çıkan Hizmetler</Text>
+
+        <View style={styles.gridWrap}>
+          {serviceRows.map((row, rowIndex) => (
+            <View key={`service-row-${rowIndex}`} style={styles.gridRow}>
+              {row.map((item) => (
+                <DashboardServiceCard
+                  key={item.key}
+                  icon={item.icon}
+                  label={item.label}
+                  tone={item.tone}
+                  width={cardWidth}
+                  onPress={item.onPress}
+                />
+              ))}
+            </View>
+          ))}
         </View>
-
-        <View style={styles.heroMiniStats}>
-          <HeroPill icon="pets" label={`${stats.petCount} pet`} />
-          <HeroPill icon="notifications-active" label={`${stats.activeCount} aktif`} />
-          <HeroPill icon="calendar-month" label={`${stats.weekCount} bu hafta`} />
-        </View>
-
-        {nearestReminder ? (
-          <Pressable
-            onPress={() => router.push(`/pets/${nearestReminder.petId}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`${nearestReminder.title || 'Hatırlatma'} detayını aç`}
-            hitSlop={8}
-            style={({ pressed }) => [styles.nearestCard, pressed && { opacity: 0.93 }]}>
-            <View style={styles.nearestAccent} />
-            <View style={styles.nearestIcon}>
-              <MaterialIcons name="schedule" size={17} color="#2C6FA7" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.nearestTitle} numberOfLines={1}>
-                {nearestReminder.title || 'Hatırlatma'}
-              </Text>
-              <Text style={styles.nearestMeta} numberOfLines={1}>
-                {nearestReminder.petName || 'Pet'} • {formatDateTime(nearestReminder.dueDate)}
-              </Text>
-            </View>
-            <MaterialIcons name="chevron-right" size={18} color="#7B97AB" />
-          </Pressable>
-        ) : (
-          <View style={styles.calmCard}>
-            <View style={styles.calmIcon}>
-              <MaterialIcons name="event-available" size={16} color="#3F8C79" />
-            </View>
-            <Text style={styles.calmText}>Yaklaşan aktif hatırlatma bulunmuyor.</Text>
-          </View>
-        )}
-      </Card>
-
-      <View style={styles.statsRow}>
-        <StatCard label="Bugün" value={stats.todayCount} icon="today" tone="sky" onPress={() => handleStatPress('today')} />
-        <StatCard label="Bu Hafta" value={stats.weekCount} icon="calendar-view-week" tone="mint" onPress={() => handleStatPress('week')} />
-        <StatCard label="Petler" value={stats.petCount} icon="pets" tone="violet" onPress={() => handleStatPress('pets')} />
-        <StatCard label="Aktif" value={stats.activeCount} icon="notifications-active" tone="amber" onPress={() => handleStatPress('active')} />
       </View>
 
-      <Card style={styles.SectionCard}>
-        <View style={styles.SectionHeader}>
-          <Text style={styles.SectionTitle}>Hızlı İşlemler</Text>
-          <Text style={styles.SectionSubtle}>Tek dokunuş</Text>
+      <View style={styles.sectionWrap}>
+        <View style={styles.sectionHeaderRow}>
+          <Text allowFontScaling={false} style={styles.sectionTitle}>Randevularım</Text>
+          <Pressable
+            onPress={() => showAppDialog('Takvim görünümü', 'Takvim ve randevu ekranı Faz 4 ile birlikte bu alana bağlanacak.')}
+            accessibilityRole="button"
+            accessibilityLabel="Tüm randevuları gör"
+            style={({ pressed }) => [styles.sectionAction, pressed && styles.pressed]}>
+            <Text allowFontScaling={false} style={styles.sectionActionText}>Tümünü Gör</Text>
+            <MaterialIcons name="chevron-right" size={16} color="#6D8197" />
+          </Pressable>
         </View>
 
-        <View style={styles.quickGrid}>
-          <QuickAction icon="pets" label="Pet Ekle" subtitle="Yeni profil" tone="sky" onPress={() => handleQuickAction('addPet')} />
-          <QuickAction
-            icon="notifications-active"
-            label="Hatırlatma"
-            subtitle="Aşı / ilaç / vet"
-            tone="mint"
-            onPress={() => handleQuickAction('addReminder')}
-          />
-          <QuickAction icon="timeline" label="Kilo" subtitle="Ölçüm ekle" tone="amber" onPress={() => handleQuickAction('addWeight')} />
-          <QuickAction icon="fact-check" label="Sağlık Notu" subtitle="Günlük durum" tone="violet" onPress={() => handleQuickAction('addLog')} />
-        </View>
-      </Card>
-
-      <Card style={styles.SectionCard}>
-        <View style={styles.SectionHeader}>
-          <Text style={styles.SectionTitle}>Yaklaşan Hatırlatmalar</Text>
-          {upcomingList.length ? <Chip label={`${upcomingList.length}`} /> : null}
-        </View>
-
-        {error ? (
-          <View style={styles.inlineNotice}>
-            <MaterialIcons name="error-outline" size={15} color={PetCareTheme.colors.danger} />
-            <Text style={[styles.inlineNoticeText, { color: PetCareTheme.colors.danger }]}>Hatırlatmalar alınamadı.</Text>
-          </View>
-        ) : null}
-
-        {!upcomingList.length ? (
-          <View style={styles.emptyRow}>
-            <View style={styles.emptyIcon}>
-              <MaterialIcons name="event-available" size={18} color="#6990AF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.emptyTitle}>Yaklaşan kayıt yok</Text>
-              <Text style={styles.emptySub}>Yeni hatırlatmalar burada listelenir.</Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.listWrap}>
-            <FlatList
-              data={upcomingList}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item, index }) => (
-                <Pressable
-                  onPress={() => router.push(`/pets/${item.petId}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title || 'Hatırlatma'} için pet detayını aç`}
-                  hitSlop={8}
-                  style={({ pressed }) => [
-                    styles.reminderItem,
-                    index < upcomingList.length - 1 && styles.reminderItemBorder,
-                    pressed && { opacity: 0.93 },
-                  ]}>
-                  <View style={styles.reminderBadge}>
-                    <Text style={styles.reminderBadgeText}>{shortDate(item.dueDate)}</Text>
-                  </View>
-
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.reminderTitle} numberOfLines={1}>
-                      {item.title || 'Hatırlatma'}
-                    </Text>
-                    <Text style={styles.reminderMeta} numberOfLines={1}>
-                      {item.petName || 'Pet'} • {reminderTypeLabels[item.type] || 'Hatırlatma'}
-                    </Text>
-                  </View>
-
-                  <Text style={styles.reminderTime}>{shortTime(item.dueDate)}</Text>
-                </Pressable>
-              )}
-              scrollEnabled={false}
-              removeClippedSubviews
-              initialNumToRender={5}
-              maxToRenderPerBatch={8}
-              windowSize={3}
+        <View style={styles.appointmentList}>
+          {appointmentCards.map((item) => (
+            <DashboardAppointmentCard
+              key={item.id}
+              title={item.title}
+              subtitle={item.subtitle}
+              icon={item.icon}
+              tone={item.tone}
+              preview={item.preview}
+              onPress={() => handleAppointmentPress(item)}
             />
-          </View>
-        )}
-      </Card>
+          ))}
+        </View>
+      </View>
+
+      {error ? (
+        <View style={styles.errorCard}>
+          <MaterialIcons name="error-outline" size={16} color={PetCareTheme.colors.danger} />
+          <Text style={styles.errorText}>Hatırlatmalar alınamadı. Lütfen biraz sonra tekrar deneyin.</Text>
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
-function HeroPill({ icon, label }) {
+function DashboardHeroCard({ title, badgeLabel, imageUri, imageWidth, imageHeight, rows, onPress }) {
   return (
-    <View style={styles.heroPill}>
-      <MaterialIcons name={icon} size={13} color="#3F7092" />
-      <Text style={styles.heroPillText}>{label}</Text>
+    <View style={styles.heroShell}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Pet durum kartını aç"
+        style={({ pressed }) => [styles.heroCard, pressed && styles.pressed]}>
+        <View style={styles.heroTopRow}>
+          <Text allowFontScaling={false} style={styles.heroTitle}>{title}</Text>
+          <View style={styles.heroBadge}>
+            <Text allowFontScaling={false} style={styles.heroBadgeText}>{badgeLabel}</Text>
+          </View>
+        </View>
+
+        <View style={styles.heroBodyRow}>
+          <View style={styles.heroLeftCol}>
+            {rows.map((row) => (
+              <View key={row.label} style={styles.heroInfoCard}>
+                <Text allowFontScaling={false} style={styles.heroInfoLabel}>{row.label}</Text>
+                <View style={styles.heroInfoValueRow}>
+                  <Text allowFontScaling={false} style={[styles.heroInfoValue, { color: row.valueColor }]}>{row.value}</Text>
+                  <View style={[styles.heroInfoIconBubble, { backgroundColor: row.iconBg }]}>
+                    <MaterialIcons name={row.icon} size={18} color={row.iconColor} />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          <View style={[styles.heroImageFrame, { width: imageWidth, height: imageHeight }]}>
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} contentFit="cover" style={{ width: imageWidth, height: imageHeight }} />
+            ) : (
+              <View style={styles.heroImageFallback}>
+                <MaterialIcons name="pets" size={34} color={PetCareTheme.colors.accent} />
+              </View>
+            )}
+          </View>
+        </View>
+      </Pressable>
     </View>
   );
 }
 
-function StatCard({ label, value, icon, tone = 'sky', onPress }) {
-  const toneStyle = statTones[tone] || statTones.sky;
+function DashboardServiceCard({ icon, label, tone, width, onPress }) {
+  const palette = serviceTones[tone] || serviceTones.accent;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} istatistiğini aç`}
-      hitSlop={8}
-      style={({ pressed }) => [styles.statCard, toneStyle.card, pressed && { opacity: 0.9 }]}>
-      <View style={styles.statTopRow}>
-        <View style={[styles.statIconWrap, toneStyle.iconWrap]}>
-          <MaterialIcons name={icon} size={13} color={toneStyle.iconColor} />
+    <View style={[styles.surfaceShell, { width, height: 82 }]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label} kartını aç`}
+        style={({ pressed }) => [styles.servicePressable, pressed && styles.pressed]}>
+        <View style={styles.serviceRow}>
+          <View style={[styles.serviceIconWrap, { backgroundColor: palette.bg }]}>
+            <MaterialIcons name={icon} size={24} color={palette.icon} />
+          </View>
+          <Text allowFontScaling={false} numberOfLines={1} style={styles.serviceLabel}>{label}</Text>
         </View>
-        <Text style={[styles.statLabel, { color: toneStyle.label }]} numberOfLines={1}>
-          {label}
-        </Text>
-      </View>
-      <Text style={[styles.statValue, { color: toneStyle.value }]}>{value}</Text>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
-function QuickAction({ icon, label, subtitle, tone = 'sky', onPress }) {
-  const toneStyle = quickTones[tone] || quickTones.sky;
+function DashboardAppointmentCard({ title, subtitle, icon, tone, preview, onPress }) {
+  const palette = appointmentTones[tone] || appointmentTones.primary;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} hızlı işlemi`}
-      hitSlop={8}
-      style={({ pressed }) => [styles.quickItem, toneStyle.card, pressed && { opacity: 0.92 }]}>
-      <View style={[styles.quickIcon, toneStyle.iconWrap]}>
-        <MaterialIcons name={icon} size={17} color={toneStyle.iconColor} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.quickLabel} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text style={styles.quickSub} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-    </Pressable>
+    <View style={styles.appointmentShell}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${title} kartını aç`}
+        style={({ pressed }) => [styles.appointmentPressable, pressed && styles.pressed]}>
+        <View style={styles.appointmentRow}>
+          <View style={[styles.appointmentIconWrap, { backgroundColor: palette.bg }]}>
+            <MaterialIcons name={icon} size={24} color={palette.icon} />
+          </View>
+
+          <View style={styles.appointmentTextWrap}>
+            <Text allowFontScaling={false} style={styles.appointmentTitle} numberOfLines={1}>{title}</Text>
+            <Text allowFontScaling={false} style={styles.appointmentSubtitle} numberOfLines={1}>{subtitle}</Text>
+          </View>
+
+          {preview ? (
+            <View style={styles.appointmentPreviewPill}>
+              <Text allowFontScaling={false} style={styles.appointmentPreviewText}>Önizleme</Text>
+            </View>
+          ) : (
+            <MaterialIcons name="chevron-right" size={18} color="#8AA0B2" />
+          )}
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -323,393 +296,410 @@ function buildReminderStats(reminders, pets) {
   };
 }
 
+function buildHeroData(pets, stats) {
+  const firstPet = pets[0] || null;
+  const secondPet = pets[1] || null;
+  const imageUri = firstPet?.photoUrl || firstPet?.photoLocalUri || secondPet?.photoUrl || secondPet?.photoLocalUri || null;
+
+  if (!firstPet) {
+    return {
+      title: 'İlk pet profilini oluşturun',
+      badgeLabel: 'Başlangıç',
+      imageUri,
+      rows: [
+        {
+          label: 'Beslenme',
+          value: 'Hazır',
+          icon: 'check-circle',
+          valueColor: '#2A6741',
+          iconBg: '#EAF6EE',
+          iconColor: '#3AA062',
+        },
+        {
+          label: 'Egzersiz',
+          value: 'Bekliyor',
+          icon: 'pets',
+          valueColor: '#C27728',
+          iconBg: '#FFF2E2',
+          iconColor: '#E08A2D',
+        },
+      ],
+    };
+  }
+
+  const title = secondPet ? `${firstPet.name} ve ${secondPet.name}'nun Durumu` : `${firstPet.name} durumu`;
+
+  return {
+    title,
+    badgeLabel: stats.todayCount > 0 || stats.weekCount > 0 ? 'Planlı' : 'Rutin',
+    imageUri,
+    rows: [
+      {
+        label: 'Beslenme',
+        value: stats.petCount > 0 ? 'İyi' : 'Bekliyor',
+        icon: 'check-circle',
+        valueColor: '#2A6741',
+        iconBg: '#EAF6EE',
+        iconColor: '#3AA062',
+      },
+      {
+        label: 'Egzersiz',
+        value: stats.todayCount > 0 ? 'Orta' : 'İyi',
+        icon: 'pets',
+        valueColor: stats.todayCount > 0 ? '#E77E22' : '#2E5E88',
+        iconBg: stats.todayCount > 0 ? '#FFF2E2' : '#EAF0F8',
+        iconColor: stats.todayCount > 0 ? '#E08A2D' : '#5578B5',
+      },
+    ],
+  };
+}
+
+function buildAppointmentCards(reminders) {
+  if (!reminders.length) {
+    return [
+      {
+        id: 'preview-vet',
+        title: 'Veteriner Ziyareti',
+        subtitle: '25 Ocak, 15:00 Dr. Can Yılmaz',
+        icon: 'medical-services',
+        tone: 'primary',
+        preview: true,
+      },
+      {
+        id: 'preview-training',
+        title: 'Köpek Eğitimi',
+        subtitle: '28 Ocak, 11:00 Temel İtaat Dersi',
+        icon: 'school',
+        tone: 'accent',
+        preview: true,
+      },
+    ];
+  }
+
+  return reminders.slice(0, 2).map((item) => ({
+    id: item.id,
+    petId: item.petId,
+    title: item.title || 'Hatırlatma',
+    subtitle: formatAppointmentSubtitle(item),
+    icon: mapReminderIcon(item.type),
+    tone: mapReminderTone(item.type),
+    preview: false,
+  }));
+}
+
+function formatAppointmentSubtitle(reminder) {
+  const dueDate = toDate(reminder.dueDate);
+  if (!dueDate) {
+    return `${reminder.petName || 'Pet'} • ${reminderTypeLabels[reminder.type] || 'Hatırlatma'}`;
+  }
+
+  const datePart = new Intl.DateTimeFormat('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(dueDate);
+
+  return `${datePart} ${reminder.petName ? `• ${reminder.petName}` : ''}`.trim();
+}
+
+function mapReminderIcon(type) {
+  if (type === 'vaccine') return 'vaccines';
+  if (type === 'medication') return 'medication';
+  return 'medical-services';
+}
+
+function mapReminderTone(type) {
+  if (type === 'medication') return 'accent';
+  if (type === 'vaccine') return 'success';
+  return 'primary';
+}
+
 function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-function shortDate(value) {
-  const date = toDate(value);
-  if (!date) return '--';
-  return new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit' }).format(date);
-}
-
-function shortTime(value) {
-  const date = toDate(value);
-  if (!date) return '--:--';
-  return new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' }).format(date);
-}
-
-const statTones = {
-  sky: {
-    card: { backgroundColor: '#EEF7F2', borderColor: '#D4E7DD' },
-    iconWrap: { backgroundColor: '#DFF0E8' },
-    iconColor: '#1F7A63',
-    label: '#4C7266',
-    value: '#1B5E4C',
-  },
-  mint: {
-    card: { backgroundColor: '#F7FAF4', borderColor: '#DEE9D7' },
-    iconWrap: { backgroundColor: '#EBF4E4' },
-    iconColor: '#5E8D47',
-    label: '#627F58',
-    value: '#3D6340',
-  },
-  violet: {
-    card: { backgroundColor: '#FFF8ED', borderColor: '#F2E0C4' },
-    iconWrap: { backgroundColor: '#FCEEDB' },
-    iconColor: '#B67631',
-    label: '#9A754A',
-    value: '#80572A',
-  },
-  amber: {
-    card: { backgroundColor: '#FFF4F2', borderColor: '#F2D9D3' },
-    iconWrap: { backgroundColor: '#FCE5E0' },
-    iconColor: '#C0634F',
-    label: '#9E665D',
-    value: '#7D463F',
-  },
-};
-
-const quickTones = {
-  sky: {
-    card: { backgroundColor: '#F7FBF8', borderColor: '#DCE9E0' },
-    iconWrap: { backgroundColor: '#E8F3EC' },
-    iconColor: '#1F7A63',
-  },
-  mint: {
-    card: { backgroundColor: '#FCFAF5', borderColor: '#EEE5D6' },
-    iconWrap: { backgroundColor: '#F6EDDF' },
-    iconColor: '#9D6F32',
-  },
-  amber: {
-    card: { backgroundColor: '#F3FAF6', borderColor: '#DCECDF' },
-    iconWrap: { backgroundColor: '#E5F3EA' },
-    iconColor: '#2F866B',
-  },
-  violet: {
-    card: { backgroundColor: '#FFF5F2', borderColor: '#F1DDD7' },
-    iconWrap: { backgroundColor: '#F9E6E1' },
-    iconColor: '#B6604D',
-  },
-};
-
 const styles = StyleSheet.create({
-  heroCard: {
-    backgroundColor: '#EDF6F1',
-    borderColor: '#D6E6DD',
+  screenContent: {
+    paddingTop: 12,
+    paddingBottom: 120,
+    gap: 16,
+  },
+  sectionWrap: {
     gap: 10,
-    overflow: 'hidden',
-    position: 'relative',
   },
-  heroGlowA: {
-    position: 'absolute',
-    top: -26,
-    right: -14,
-    width: 110,
-    height: 110,
-    borderRadius: 999,
-    backgroundColor: 'rgba(31, 122, 99, 0.18)',
-  },
-  heroGlowB: {
-    position: 'absolute',
-    bottom: -36,
-    left: -22,
-    width: 96,
-    height: 96,
-    borderRadius: 999,
-    backgroundColor: 'rgba(228, 139, 63, 0.14)',
-  },
-  heroHeader: {
+  sectionHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  heroEyebrow: {
-    color: '#5A7B70',
+  sectionTitle: {
+    color: PetCareTheme.colors.primary,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  sectionAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  sectionActionText: {
+    color: '#6D8197',
     fontSize: 12,
     fontWeight: '700',
+  },
+  heroShell: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E9E1D5',
+    backgroundColor: '#FBF8F2',
+    shadowColor: '#1F3A5F',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  heroCard: {
+    padding: 12,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+    gap: 8,
   },
   heroTitle: {
-    marginTop: 1,
-    color: '#204E41',
-    fontSize: 21,
-    fontWeight: '700',
+    flex: 1,
+    color: PetCareTheme.colors.primary,
+    fontSize: 16,
+    fontWeight: '800',
   },
-  heroSubtitle: {
-    marginTop: 3,
-    color: '#5E7C73',
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  heroMiniStats: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: '#D7E6F4',
-    backgroundColor: '#FFFFFFC8',
+  heroBadge: {
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#F2DEC9',
+    backgroundColor: '#FFF3E6',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  heroPillText: {
-    color: '#4E728D',
-    fontSize: 11,
-    fontWeight: '700',
+  heroBadgeText: {
+    color: PetCareTheme.colors.accent,
+    fontSize: 12,
+    fontWeight: '800',
   },
-  nearestCard: {
+  heroBodyRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
+    justifyContent: 'space-between',
     gap: 10,
-    borderWidth: 1,
-    borderColor: '#DAEAF7',
-    backgroundColor: '#FFFFFFD4',
-    borderRadius: 14,
-    padding: 10,
-    position: 'relative',
-    overflow: 'hidden',
   },
-  nearestAccent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: '#65AEEA',
+  heroLeftCol: {
+    flex: 1,
+    gap: 10,
   },
-  nearestIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#E8F2FB',
+  heroInfoCard: {
+    minHeight: 56,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#D9E7F3',
-    alignItems: 'center',
+    borderColor: '#E8E7E1',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     justifyContent: 'center',
   },
-  nearestTitle: {
-    color: PetCareTheme.colors.text,
+  heroInfoLabel: {
+    color: PetCareTheme.colors.primary,
     fontSize: 13,
     fontWeight: '700',
   },
-  nearestMeta: {
-    marginTop: 1,
-    color: PetCareTheme.colors.textMuted,
-    fontSize: 12,
-  },
-  calmCard: {
+  heroInfoValueRow: {
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#D6EFE4',
-    backgroundColor: '#F4FCF8',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-  },
-  calmIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    backgroundColor: '#E6F8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  calmText: {
-    color: '#487D6D',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'space-between',
   },
-  statCard: {
-    width: '48.5%',
-    minHeight: 62,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 8,
-    justifyContent: 'space-between',
-    gap: 6,
+  heroInfoValue: {
+    fontSize: 14,
+    fontWeight: '800',
   },
-  statTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  statIconWrap: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  statValue: {
-    fontWeight: '700',
-    fontSize: 20,
-    lineHeight: 22,
-  },
-  SectionCard: {
-    gap: 10,
-  },
-  SectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-  },
-  SectionTitle: {
-    color: PetCareTheme.colors.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  SectionSubtle: {
-    color: PetCareTheme.colors.textSoft,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  quickItem: {
-    width: '47%',
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  quickIcon: {
+  heroInfoIconBubble: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickLabel: {
-    color: PetCareTheme.colors.text,
-    fontSize: 13,
-    fontWeight: '700',
+  heroImageFrame: {
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: '#F3EBDD',
   },
-  quickSub: {
-    marginTop: 2,
-    color: PetCareTheme.colors.textMuted,
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  inlineNotice: {
-    flexDirection: 'row',
+  heroImageFallback: {
+    flex: 1,
     alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#F2D4D9',
-    backgroundColor: '#FFF7F8',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    backgroundColor: '#F7EFE4',
   },
-  inlineNoticeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  emptyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  gridWrap: {
     gap: 10,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  surfaceShell: {
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DEE8F0',
-    backgroundColor: '#FAFCFE',
-    borderRadius: 14,
-    padding: 10,
-  },
-  emptyIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: '#ECF3FB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    color: PetCareTheme.colors.text,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  emptySub: {
-    color: PetCareTheme.colors.textMuted,
-    fontSize: 12,
-    marginTop: 1,
-  },
-  listWrap: {
-    borderWidth: 1,
-    borderColor: '#DFEAF2',
-    borderRadius: 14,
+    borderColor: '#E7E8EA',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
+    shadowColor: '#1F3A5F',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  reminderItem: {
+  servicePressable: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+  },
+  serviceRow: {
+    flex: 1,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+    justifyContent: 'flex-start',
+    minWidth: 0,
+    paddingHorizontal: 14,
   },
-  reminderItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#E9EFF4',
-  },
-  reminderBadge: {
-    minWidth: 48,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#D8E7F4',
-    backgroundColor: '#EEF6FD',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+  serviceIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
-  reminderBadgeText: {
-    color: '#46769A',
-    fontSize: 11,
-    fontWeight: '700',
+  serviceLabel: {
+    color: PetCareTheme.colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    flex: 1,
+    flexShrink: 1,
+    lineHeight: 15,
   },
-  reminderTitle: {
-    color: PetCareTheme.colors.text,
-    fontSize: 13,
-    fontWeight: '700',
+  appointmentList: {
+    gap: 10,
   },
-  reminderMeta: {
+  appointmentShell: {
+    height: 72,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E6E8EC',
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    shadowColor: '#1F3A5F',
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
+  },
+  appointmentPressable: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+  },
+  appointmentRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    justifyContent: 'space-between',
+    minWidth: 0,
+    paddingHorizontal: 12,
+  },
+  appointmentIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  appointmentTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 4,
+  },
+  appointmentTitle: {
+    color: PetCareTheme.colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  appointmentSubtitle: {
+    marginTop: 2,
     color: PetCareTheme.colors.textMuted,
-    fontSize: 11,
-    marginTop: 1,
+    fontSize: 12,
   },
-  reminderTime: {
-    color: '#6B889A',
+  appointmentPreviewPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E5EAF0',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    flexShrink: 0,
+    marginLeft: 10,
+  },
+  appointmentPreviewText: {
+    color: '#72859A',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
+  },
+  errorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#F2D0D5',
+    backgroundColor: '#FFF5F6',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  errorText: {
+    flex: 1,
+    color: PetCareTheme.colors.danger,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  pressed: {
+    opacity: 0.92,
   },
 });
 
+const serviceTones = {
+  accent: { bg: '#FFF0E2', icon: '#F28C38' },
+  teal: { bg: '#E9F5F7', icon: '#4A90A4' },
+  amber: { bg: '#FFF2E3', icon: '#E8822E' },
+  blue: { bg: '#EAF0F8', icon: '#5578B5' },
+};
 
-
-
-
+const appointmentTones = {
+  primary: { bg: '#E8F1FA', icon: '#3E739A' },
+  accent: { bg: '#FFF1E4', icon: '#F28C38' },
+  success: { bg: '#EBF8EE', icon: '#4BA35D' },
+};

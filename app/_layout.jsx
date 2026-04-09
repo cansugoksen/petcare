@@ -1,3 +1,5 @@
+import '../global.css';
+
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
@@ -26,9 +28,10 @@ export default function RootLayout() {
       <AppProviders>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="profile/index" options={{ presentation: 'modal' }} />
           <Stack.Screen
             name="settings-drawer"
-            options={{ presentation: 'transparentModal', animation: 'slide_from_right' }}
+            options={{ presentation: 'transparentModal', animation: 'none' }}
           />
           <Stack.Screen name="ai/index" />
           <Stack.Screen name="legal/index" options={{ presentation: 'modal' }} />

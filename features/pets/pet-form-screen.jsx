@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -12,6 +12,7 @@ import { formatDateOnly, parseInputDateTime, toDate } from '@/lib/date-utils';
 import { pickImageFromCamera, pickImageFromLibrary, uploadPetPhoto } from '@/lib/media';
 import { createPet, getPet, updatePet } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 function toBirthDateInput(value) {
   const date = toDate(value);
@@ -117,7 +118,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
       setLocalPhotoUri(asset.uri);
       setPhotoUrl(asset.uri);
     } catch (err) {
-      Alert.alert('Fotoğraf seçilemedi', err.message);
+      showAppDialog('Fotoğraf seçilemedi', err.message);
     }
   };
 
@@ -130,7 +131,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
       setLocalPhotoUri(asset.uri);
       setPhotoUrl(asset.uri);
     } catch (err) {
-      Alert.alert('Kamera açılamadı', err.message);
+      showAppDialog('Kamera açılamadı', err.message);
     }
   };
 
@@ -255,7 +256,7 @@ export function PetFormScreen({ mode = 'create', petId }) {
       }
 
       if (photoUploadWarning) {
-        Alert.alert('Pet kaydedildi', `Pet kaydı oluşturuldu ancak fotoğraf yüklemesi başarısız.\n\n${photoUploadWarning}`);
+        showAppDialog('Pet kaydedildi', `Pet kaydı oluşturuldu ancak fotoğraf yüklemesi başarısız.\n\n${photoUploadWarning}`);
       }
 
       closeForm();

@@ -1,16 +1,17 @@
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppTopBar } from '@/components/pc/app-shell';
 import { PetCareTheme } from '@/constants/petcare-theme';
 
-export function Screen({ title, subtitle, scroll = true, right, children, contentStyle }) {
+export function Screen({ title, subtitle, scroll = true, right, children, contentStyle, withAppHeader = false }) {
   const Wrapper = scroll ? ScrollView : View;
   const wrapperProps = scroll
     ? {
         keyboardShouldPersistTaps: 'handled',
         keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
         automaticallyAdjustKeyboardInsets: true,
-        contentInsetAdjustmentBehavior: 'automatic',
+        contentInsetAdjustmentBehavior: 'never',
         contentContainerStyle: [styles.content, contentStyle],
       }
     : {
@@ -18,12 +19,13 @@ export function Screen({ title, subtitle, scroll = true, right, children, conten
       };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={withAppHeader ? [] : ['top']}>
       <View pointerEvents="none" style={styles.backgroundWrap}>
         <View style={styles.bgOrbA} />
         <View style={styles.bgOrbB} />
         <View style={styles.bgOrbC} />
       </View>
+      {withAppHeader ? <AppTopBar /> : null}
       <KeyboardAvoidingView
         style={styles.keyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -226,7 +228,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 18,
-    paddingTop: 14,
+    paddingTop: 18,
     paddingBottom: 44,
     gap: 14,
   },
@@ -340,5 +342,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
+
 
 

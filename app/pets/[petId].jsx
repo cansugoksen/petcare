@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -28,6 +28,7 @@ import {
   subscribeWeights,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const LAST_VIEWED_PET_KEY = 'petcare:lastViewedPetId';
 
@@ -178,7 +179,7 @@ function PetDetailScreen({ petId, initialTab }) {
 
 
   const confirmDeleteReminder = (reminder) => {
-    Alert.alert('Hatırlatmayı sil', reminder.title || 'Hatırlatma', [
+    showAppDialog('Hatırlatmayı sil', reminder.title || 'Hatırlatma', [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -186,9 +187,9 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteReminder(user.uid, petId, reminder.id);
-            Alert.alert('Silindi', 'Hatırlatma silindi.');
+            showAppDialog('Silindi', 'Hatırlatma silindi.');
           } catch (err) {
-            Alert.alert('Hata', err.message);
+            showAppDialog('Hata', err.message);
           }
         },
       },
@@ -196,7 +197,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteWeight = (entry) => {
-    Alert.alert('Kilo kaydını sil', `${entry.valueKg ?? entry.weight ?? '-'} kg`, [
+    showAppDialog('Kilo kaydını sil', `${entry.valueKg ?? entry.weight ?? '-'} kg`, [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -204,9 +205,9 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteWeightEntry(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'Kilo kaydı silindi.');
+            showAppDialog('Silindi', 'Kilo kaydı silindi.');
           } catch (err) {
-            Alert.alert('Hata', err.message);
+            showAppDialog('Hata', err.message);
           }
         },
       },
@@ -214,7 +215,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteLog = (entry) => {
-    Alert.alert('Sağlık notunu sil', 'Bu kayıt silinecek.', [
+    showAppDialog('Sağlık notunu sil', 'Bu kayıt silinecek.', [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -222,9 +223,9 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteHealthLog(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'Sağlık notu silindi.');
+            showAppDialog('Silindi', 'Sağlık notu silindi.');
           } catch (err) {
-            Alert.alert('Hata', err.message);
+            showAppDialog('Hata', err.message);
           }
         },
       },
@@ -232,7 +233,7 @@ function PetDetailScreen({ petId, initialTab }) {
   };
 
   const confirmDeleteExpense = (entry) => {
-    Alert.alert('Gider kaydını sil', `${formatTRY(Number(entry.amount || 0))} ⬢ ${EXPENSE_CATEGORY_LABELS[entry.category] || 'Gider'}`, [
+    showAppDialog('Gider kaydını sil', `${formatTRY(Number(entry.amount || 0))} ⬢ ${EXPENSE_CATEGORY_LABELS[entry.category] || 'Gider'}`, [
       { text: 'Vazge\u00e7', style: 'cancel' },
       {
         text: 'Sil',
@@ -240,9 +241,9 @@ function PetDetailScreen({ petId, initialTab }) {
         onPress: async () => {
           try {
             await deleteExpense(user.uid, petId, entry.id);
-            Alert.alert('Silindi', 'Gider kaydı silindi.');
+            showAppDialog('Silindi', 'Gider kaydı silindi.');
           } catch (err) {
-            Alert.alert('Hata', err.message);
+            showAppDialog('Hata', err.message);
           }
         },
       },

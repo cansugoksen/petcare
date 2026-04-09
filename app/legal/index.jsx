@@ -1,4 +1,4 @@
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 
@@ -10,6 +10,7 @@ import {
   REWARDS_COMPLIANCE_NOTES,
 } from '@/constants/monetization-compliance';
 import { PetCareTheme } from '@/constants/petcare-theme';
+import { showAppDialog } from '@/lib/dialog';
 
 const ADS_DISCLOSURE_NOTES = [
   'Odullu reklamlar istege baglidir; reklam izlenmeden puan kazanimi olmaz.',
@@ -34,13 +35,13 @@ function LegalCenterScreen() {
   const openExternalLink = async (url, label) => {
     const safeUrl = String(url || '').trim();
     if (!safeUrl) {
-      Alert.alert('Link tanimli degil', `${label} baglantisini .env ayarlarindan ekleyin.`);
+      showAppDialog('Link tanimli degil', `${label} baglantisini .env ayarlarindan ekleyin.`);
       return;
     }
     try {
       await Linking.openURL(safeUrl);
     } catch (err) {
-      Alert.alert('Baglanti acilamadi', err?.message || 'Lutfen tekrar deneyin.');
+      showAppDialog('Baglanti acilamadi', err?.message || 'Lutfen tekrar deneyin.');
     }
   };
 

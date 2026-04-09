@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -20,6 +20,7 @@ import {
   subscribeSocialFeed,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const FILTERS = [
   { key: 'all', label: 'Tümü' },
@@ -122,9 +123,9 @@ function SocialTabContent() {
         ownerUid: post.ownerUid || null,
         caption: post.caption || '',
       });
-      Alert.alert('Gizlendi', 'Bu gonderi artik akisinizda gosterilmeyecek.');
+      showAppDialog('Gizlendi', 'Bu gonderi artik akisinizda gosterilmeyecek.');
     } catch (err) {
-      Alert.alert('Islem basarisiz', err?.message || 'Gonderi gizlenemedi.');
+      showAppDialog('Islem basarisiz', err?.message || 'Gonderi gizlenemedi.');
     }
   };
 
@@ -134,9 +135,9 @@ function SocialTabContent() {
       await blockSocialUser(user.uid, post.ownerUid, {
         ownerName: post.ownerName || null,
       });
-      Alert.alert('Kullanici engellendi', 'Bu kullanicinin paylasimlari artik akisinizda gosterilmeyecek.');
+      showAppDialog('Kullanici engellendi', 'Bu kullanicinin paylasimlari artik akisinizda gosterilmeyecek.');
     } catch (err) {
-      Alert.alert('Islem basarisiz', err?.message || 'Kullanici engellenemedi.');
+      showAppDialog('Islem basarisiz', err?.message || 'Kullanici engellenemedi.');
     }
   };
 
@@ -147,14 +148,14 @@ function SocialTabContent() {
         ownerUid: post.ownerUid || null,
         reason,
       });
-      Alert.alert('Sikayet alindi', 'Paylasim inceleme listesine eklendi.');
+      showAppDialog('Sikayet alindi', 'Paylasim inceleme listesine eklendi.');
     } catch (err) {
-      Alert.alert('Sikayet gonderilemedi', err?.message || 'Lutfen tekrar deneyin.');
+      showAppDialog('Sikayet gonderilemedi', err?.message || 'Lutfen tekrar deneyin.');
     }
   };
 
   const handleReportPost = (post) => {
-    Alert.alert('Sikayet nedeni', 'Bu paylasim neden sorunlu?', [
+    showAppDialog('Sikayet nedeni', 'Bu paylasim neden sorunlu?', [
       { text: 'Iptal', style: 'cancel' },
       { text: 'Spam', onPress: () => submitPostReport(post, 'spam') },
       { text: 'Siddet', onPress: () => submitPostReport(post, 'violence') },
@@ -173,7 +174,7 @@ function SocialTabContent() {
     if (!isOwnPost) {
       actions.splice(2, 0, { text: 'Kullaniciyi engelle', style: 'destructive', onPress: () => handleBlockUser(post) });
     }
-    Alert.alert('Paylasim secenekleri', undefined, actions);
+    showAppDialog('Paylasim secenekleri', undefined, actions);
   };
 
   const featuredPost = visiblePosts[0] || null;
@@ -288,6 +289,7 @@ function SocialTabContent() {
 
   return (
     <Screen
+      withAppHeader
       title="Sosyal"
       scroll={false}
       contentStyle={styles.screenContent}
@@ -405,10 +407,10 @@ function SocialPostCard({ post, currentUid, compact = false, featured = false, o
         desiredLiked,
       });
       if (queued) {
-        Alert.alert('Çevrimdışı işlem', 'Beğeni işlemi kuyruğa alındı. İnternet gelince senkronlanacak.');
+        showAppDialog('Çevrimdışı işlem', 'Beğeni işlemi kuyruğa alındı. İnternet gelince senkronlanacak.');
       } else {
         setLiked(!desiredLiked);
-        Alert.alert('Beğeni hatası', err.message);
+        showAppDialog('Beğeni hatası', err.message);
       }
     } finally {
       setLikeBusy(false);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -18,6 +18,7 @@ import {
   subscribeRewardWallet,
 } from '@/lib/rewards';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function RewardsRoute() {
   return (
@@ -88,20 +89,20 @@ function RewardsScreen() {
   const openExternalLink = async (url, fallbackLabel) => {
     const safeUrl = String(url || '').trim();
     if (!safeUrl) {
-      Alert.alert('Link tanimli degil', `${fallbackLabel} baglantisini env ayarindan ekleyin.`);
+      showAppDialog('Link tanimli degil', `${fallbackLabel} baglantisini env ayarindan ekleyin.`);
       return;
     }
     try {
       await Linking.openURL(safeUrl);
     } catch (err) {
-      Alert.alert('Link acilamadi', err?.message || 'Baglanti acilamadi.');
+      showAppDialog('Link acilamadi', err?.message || 'Baglanti acilamadi.');
     }
   };
 
   const handleWatchRewardedAd = async () => {
     if (!user?.uid) return;
     if (!consentAccepted) {
-      Alert.alert('Onay gerekli', 'Reklam ve odul kosullarini kabul etmeden puan kazanamazsiniz.');
+      showAppDialog('Onay gerekli', 'Reklam ve odul kosullarini kabul etmeden puan kazanamazsiniz.');
       return;
     }
     try {
@@ -138,9 +139,9 @@ function RewardsScreen() {
         throw lastError || new Error('Puan dogrulamasi tamamlanamadi.');
       }
 
-      Alert.alert('Puan eklendi', '+5 puan bakiyenize yansidi.');
+      showAppDialog('Puan eklendi', '+5 puan bakiyenize yansidi.');
     } catch (err) {
-      Alert.alert('Puan kazanimi basarisiz', err?.message || 'Islem tamamlanamadi.');
+      showAppDialog('Puan kazanimi basarisiz', err?.message || 'Islem tamamlanamadi.');
     } finally {
       setBusy(false);
     }
@@ -149,15 +150,15 @@ function RewardsScreen() {
   const handleRedeem = async (reward) => {
     if (!user?.uid || !reward?.id) return;
     if (!consentAccepted) {
-      Alert.alert('Onay gerekli', 'Odul talebi icin once kosullari kabul edin.');
+      showAppDialog('Onay gerekli', 'Odul talebi icin once kosullari kabul edin.');
       return;
     }
     try {
       setRedeemingId(reward.id);
       await redeemReward(user.uid, reward.id);
-      Alert.alert('Talep alindi', `${reward.title || 'Odul'} icin talebiniz olusturuldu.`);
+      showAppDialog('Talep alindi', `${reward.title || 'Odul'} icin talebiniz olusturuldu.`);
     } catch (err) {
-      Alert.alert('Odul kullanilamadi', err?.message || 'Islem tamamlanamadi.');
+      showAppDialog('Odul kullanilamadi', err?.message || 'Islem tamamlanamadi.');
     } finally {
       setRedeemingId('');
     }

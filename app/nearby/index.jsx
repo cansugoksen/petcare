@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { AuthGate } from '@/components/pc/auth-guard';
 import { Button, Card, Chip, EmptyState, Screen } from '@/components/pc/ui';
 import { PetCareTheme } from '@/constants/petcare-theme';
+import { showAppDialog } from '@/lib/dialog';
 import {
   formatCoordsShort,
   getCurrentLocationSafe,
@@ -190,7 +191,7 @@ function NearbyScreen() {
       setLocationMessage(result.message || 'Konum alınamadı.');
 
       if (result.reason === 'module_missing') {
-        Alert.alert(
+        showAppDialog(
           'Konum modülü eksik',
           'expo-location paketi henüz kurulu değil. Şimdilik mock veri ile devam edilir.'
         );
@@ -198,14 +199,14 @@ function NearbyScreen() {
       }
 
       if (result.reason === 'permission_denied') {
-        Alert.alert(
+        showAppDialog(
           'Konum izni gerekli',
           'Yakındaki hizmetleri mesafeye göre sıralamak için konum izni verin.'
         );
         return;
       }
 
-      Alert.alert('Konum alınamadı', result.message || 'Lütfen tekrar deneyin.');
+      showAppDialog('Konum alınamadı', result.message || 'Lütfen tekrar deneyin.');
       return;
     }
 
@@ -400,7 +401,7 @@ function NearbyPlaceCard({ item }) {
     const url = `tel:${item.phone}`;
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
-      Alert.alert('Arama açılamadı', item.phone);
+      showAppDialog('Arama açılamadı', item.phone);
       return;
     }
     Linking.openURL(url).catch(() => {});
@@ -411,7 +412,7 @@ function NearbyPlaceCard({ item }) {
     const url = `https://www.google.com/maps/search/?api=1&query=${q}`;
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
-      Alert.alert('Yol tarifi açılamadı', item.address);
+      showAppDialog('Yol tarifi açılamadı', item.address);
       return;
     }
     Linking.openURL(url).catch(() => {});

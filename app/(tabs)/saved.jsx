@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -9,6 +9,7 @@ import { PetCareTheme } from '@/constants/petcare-theme';
 import { formatDateTime } from '@/lib/date-utils';
 import { subscribeSavedPosts, toggleSavedPost } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 export default function SavedTab() {
   const { user } = useAuth();
@@ -38,7 +39,7 @@ export default function SavedTab() {
       setBusyId(postId);
       await toggleSavedPost(postId, user.uid);
     } catch (err) {
-      Alert.alert('Kaldirma hatasi', err?.message || 'Kayit kaldirilamadi.');
+      showAppDialog('Kaldirma hatasi', err?.message || 'Kayit kaldirilamadi.');
     } finally {
       setBusyId('');
     }
@@ -75,7 +76,7 @@ export default function SavedTab() {
   }, [rows, searchText, sortMode]);
 
   return (
-    <Screen title="Kaydedilenler" subtitle="Daha sonra bakmak icin isaretledigin gonderiler" scroll={false}>
+    <Screen withAppHeader title="Kaydedilenler" subtitle="Daha sonra bakmak icin isaretledigin gonderiler" scroll={false}>
       {error ? (
         <Card style={styles.errorCard}>
           <View style={styles.errorRow}>
@@ -355,3 +356,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
+

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -18,6 +18,7 @@ import { formatDateOnly, parseInputDateTime, toDate } from '@/lib/date-utils';
 import { pickImageFromCamera, pickImageFromLibrary, uploadPetPhoto } from '@/lib/media';
 import { createPet, updatePet } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const WIZARD_STEPS = [
   { key: 'species', title: 'Tür Seçimi', icon: 'pets' },
@@ -187,7 +188,7 @@ export function PetCreateWizardScreen() {
       setPhotoUrl(asset.uri);
       setError('');
     } catch (err) {
-      Alert.alert('Fotoğraf seçilemedi', err.message);
+      showAppDialog('Fotoğraf seçilemedi', err.message);
     }
   };
 
@@ -320,7 +321,7 @@ export function PetCreateWizardScreen() {
       setPhotoUrl(asset.uri);
       setError('');
     } catch (err) {
-      Alert.alert('Kamera açılamadı', err.message);
+      showAppDialog('Kamera açılamadı', err.message);
     }
   };
 

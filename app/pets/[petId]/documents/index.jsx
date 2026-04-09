@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import { PetCareTheme } from '@/constants/petcare-theme';
 import { formatDateOnly, formatDateTime, toDate } from '@/lib/date-utils';
 import { deleteDocument, subscribeDocuments, subscribePet } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const DOC_TYPE_LABELS = {
   vaccineCard: 'Aşı Kartı',
@@ -56,7 +57,7 @@ function PetDocumentsScreen({ petId }) {
   }, [user?.uid, petId]);
 
   const handleDelete = (doc) => {
-    Alert.alert('Belgeyi sil', doc.title || 'Belge kaydı', [
+    showAppDialog('Belgeyi sil', doc.title || 'Belge kaydı', [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
@@ -64,9 +65,9 @@ function PetDocumentsScreen({ petId }) {
         onPress: async () => {
           try {
             await deleteDocument(user.uid, petId, doc.id);
-            Alert.alert('Silindi', 'Belge kaydı silindi.');
+            showAppDialog('Silindi', 'Belge kaydı silindi.');
           } catch (err) {
-            Alert.alert('Hata', err?.message || 'Belge silinemedi.');
+            showAppDialog('Hata', err?.message || 'Belge silinemedi.');
           }
         },
       },
@@ -103,7 +104,7 @@ function PetDocumentsScreen({ petId }) {
           <Button
             title="OCR (Geliştirme aşamasında)"
             variant="secondary"
-            onPress={() => Alert.alert('OCR', 'Belge OCR okuma özelliği bir sonraki fazda eklenecek.')}
+            onPress={() => showAppDialog('OCR', 'Belge OCR okuma özelliği bir sonraki fazda eklenecek.')}
           />
         </View>
       </Card>

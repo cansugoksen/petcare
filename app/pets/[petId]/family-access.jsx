@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -14,6 +14,7 @@ import {
   subscribeSharedPetMembers,
 } from '@/lib/petcare-db';
 import { useAuth } from '@/providers/auth-provider';
+import { showAppDialog } from '@/lib/dialog';
 
 const ROLE_OPTIONS = [
   { key: 'family', label: 'Family', hint: 'Düzenleyebilir' },
@@ -62,7 +63,7 @@ function FamilyAccessScreen({ petId }) {
 
   const handleCreateInvite = async () => {
     if (!isSharedReady) {
-      Alert.alert('Shared pet hazır değil', 'Bu pet henüz shared modele taşınmamış görünüyor. Önce migration çalıştırın.');
+      showAppDialog('Shared pet hazır değil', 'Bu pet henüz shared modele taşınmamış görünüyor. Önce migration çalıştırın.');
       return;
     }
 
@@ -75,7 +76,7 @@ function FamilyAccessScreen({ petId }) {
         role: inviteRole,
       });
       setGeneratedCode(res.code);
-      Alert.alert('Davet kodu oluşturuldu', `Kod: ${res.code}`);
+      showAppDialog('Davet kodu oluşturuldu', `Kod: ${res.code}`);
     } catch (err) {
       setError(err.message || 'Davet kodu oluşturulamadı.');
     } finally {
@@ -97,7 +98,7 @@ function FamilyAccessScreen({ petId }) {
         inviteCode: inviteCodeInput,
         displayName: user.displayName || null,
       });
-      Alert.alert('Katılım başarılı', 'Pet erişimi hesabınıza eklendi.');
+      showAppDialog('Katılım başarılı', 'Pet erişimi hesabınıza eklendi.');
       setInviteCodeInput('');
     } catch (err) {
       setError(err.message || 'Davet kodu kullanılamadı.');
