@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 
 import { AuthGate } from '@/components/pc/auth-guard';
-import { Button, Card, EmptyState, Screen } from '@/components/pc/ui';
+import { EmptyState, Screen } from '@/components/pc/ui';
 import { getPetSpeciesLabel, PetCareTheme } from '@/constants/petcare-theme';
 import { deleteLocalFileIfExists } from '@/lib/media';
 import { deletePet, subscribePets, subscribeSharedPet, subscribeSharedPetMemberships } from '@/lib/petcare-db';
@@ -51,9 +51,7 @@ function PetsTabContent() {
       (rows) => {
         setSharedMemberships(rows);
       },
-      () => {
-        // Shared pets draft altyapısı henüz her kullanıcıda aktif olmayabilir.
-      }
+      () => {}
     );
 
     return unsubscribe;
@@ -149,7 +147,7 @@ function PetsTabContent() {
 
   const handleEditPet = (pet) => {
     if (pet._source === 'shared') {
-      showAppDialog('Hazırlanıyor', 'Ortak pet düzenleme akışı sonraki adımda açılacak.');
+      showAppDialog('Hazırlanıyor', 'Ortak pet detay ekranı yeni veri modeline çalışılıyor.');
       return;
     }
     router.push(`/pets/${pet.id}/edit`);
@@ -158,179 +156,260 @@ function PetsTabContent() {
   return (
     <Screen
       withAppHeader
-      title="Petlerim"
-      subtitle="Kedi, köpek ve kuş profillerini tek yerden yönetin."
-      right={<Button title="+ Ekle" onPress={() => router.push('/pets/new')} style={{ minWidth: 84 }} />}>
-      <Card style={styles.heroCard}>
-        <View style={styles.heroGlowA} />
-        <View style={styles.heroGlowB} />
+      title="Evcil Hayvanlarım"
+      subtitle="Profil ve sağlık kayıtlarınızı yönetin."
+      contentStyle={{ paddingBottom: 100 }}
+      right={
+        <Pressable
+          onPress={() => router.push('/pets/new')}
+          className="flex-row items-center gap-1 rounded-[12px] bg-[#E8822E] px-3.5 py-2">
+          <MaterialIcons name="add" size={16} color="white" />
+          <Text
+            allowFontScaling={false}
+            className="text-[14px] font-extrabold text-white">
+            Ekle
+          </Text>
+        </Pressable>
+      }>
 
-        <View style={styles.heroTop}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.heroEyebrow}>Profil Yönetimi</Text>
-            <Text style={styles.heroTitle}>{pets.length ? `${pets.length} pet profili aktif` : 'İlk pet profilini oluşturun'}</Text>
-            <Text style={styles.heroSub}>Profilleri düzenleyin, detaylara girin ve sağlık takibini başlatın.</Text>
+      <View className="gap-5 pt-3">
+        {/* ── İstatistik (Hero) Kartı ── */}
+        <View
+          className="overflow-hidden rounded-[20px] border border-[#E9E1D5] bg-[#FAF6F0] p-4"
+          style={{
+            shadowColor: '#1F3A5F',
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 2,
+          }}>
+          <View className="mb-4 flex-row justify-between">
+            <View className="flex-1 gap-1">
+              <Text
+                allowFontScaling={false}
+                className="text-[13px] font-bold text-[#8A7969]">
+                Profil Yönetimi
+              </Text>
+              <Text
+                allowFontScaling={false}
+                className="text-[17px] font-extrabold text-pc-primary">
+                {pets.length ? `${pets.length} pet profili aktif` : 'İlk pet profilini oluşturun'}
+              </Text>
+            </View>
+            <View className="h-[44px] w-[44px] items-center justify-center rounded-[14px] border border-[#E9E1D5] bg-white">
+              <MaterialIcons name="pets" size={24} color="#8A7969" />
+            </View>
           </View>
-          <View style={styles.heroIconWrap}>
-            <MaterialIcons name="pets" size={22} color="#2A5D85" />
+
+          <View className="flex-row gap-2">
+            <SummaryMiniCard label="Toplam" value={summary.total} tone="primary" />
+            <SummaryMiniCard label="Kedi" value={summary.cats} tone="accent" />
+            <SummaryMiniCard label="Köpek" value={summary.dogs} tone="success" />
+            {(summary.birds > 0 || pets.length === 0) && (
+              <SummaryMiniCard label="Kuş" value={summary.birds} tone="amber" />
+            )}
           </View>
         </View>
 
-        <View style={styles.summaryGrid}>
-          <SummaryMiniCard label="Toplam" value={summary.total} tone="sky" />
-          <SummaryMiniCard label="Kedi" value={summary.cats} tone="violet" />
-          <SummaryMiniCard label="Köpek" value={summary.dogs} tone="mint" />
-          <SummaryMiniCard label="Kuş" value={summary.birds} tone="amber" />
-        </View>
-      </Card>
-
-      {error ? (
-        <Card style={styles.errorCard}>
-          <View style={styles.errorRow}>
+        {/* ── Error State ── */}
+        {error ? (
+          <View className="flex-row items-center gap-2 rounded-[14px] border border-[#F2D0D5] bg-[#FFF5F6] px-4 py-3">
             <MaterialIcons name="error-outline" size={16} color={PetCareTheme.colors.danger} />
-            <Text style={styles.errorText}>{error.message}</Text>
+            <Text className="flex-1 text-[13px] leading-[18px] text-pc-danger">
+              Veriler yüklenirken hata oluştu: {error.message}
+            </Text>
           </View>
-        </Card>
-      ) : null}
+        ) : null}
 
-      {pets.length === 0 ? (
-        <EmptyState title="Henüz pet yok" description="İlk pet profilini ekleyerek hatırlatmaları oluşturmaya başlayın." />
-      ) : (
-        <FlatList
-          data={pets}
-          keyExtractor={(pet) => `${pet._source || 'legacy'}-${pet.id}`}
-          renderItem={({ item: pet }) => {
-            const isShared = pet._source === 'shared';
-            return (
-              <Card style={styles.petCard}>
-                <Pressable
-                  onPress={() => handleOpenPet(pet)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${pet.name || 'Pet'} detayını aç`}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.petCardPress, pressed && { opacity: 0.95 }]}>
-                  <View style={styles.petHeaderRow}>
-                    <View style={styles.photoWrap}>
-                      <View style={styles.photoGlow} />
-                      <View style={styles.photoBox}>
+        {/* ── Pet Listesi ── */}
+        {pets.length === 0 ? (
+          <EmptyState title="Henüz pet yok" description="İlk pet profilini ekleyerek hatırlatmaları oluşturmaya başlayın." />
+        ) : (
+          <View className="gap-3">
+            {pets.map((pet) => {
+              const isShared = pet._source === 'shared';
+              return (
+                <View
+                  key={`${pet._source || 'legacy'}-${pet.id}`}
+                  className="rounded-[20px] border border-[#E9E1D5] bg-white p-4"
+                  style={{
+                    shadowColor: '#1F3A5F',
+                    shadowOpacity: 0.04,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 4 },
+                    elevation: 2,
+                  }}>
+                  <Pressable
+                    onPress={() => handleOpenPet(pet)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [pressed && { opacity: 0.8 }]}>
+                    <View className="flex-row items-center gap-3">
+                      
+                      {/* Avatar */}
+                      <View className="relative h-[68px] w-[68px] items-center justify-center rounded-[16px] border border-[#E9E1D5] bg-[#FAF6F0]">
                         {pet.photoUrl || pet.photoLocalUri ? (
-                          <Image source={{ uri: pet.photoUrl || pet.photoLocalUri }} style={styles.photo} contentFit="cover" />
+                          <Image
+                            source={{ uri: pet.photoUrl || pet.photoLocalUri }}
+                            style={{ width: '100%', height: '100%', borderRadius: 14 }}
+                            contentFit="cover"
+                          />
                         ) : (
-                          <Text style={styles.photoPlaceholder}>{pet.name?.slice(0, 1)?.toUpperCase() || '?'}</Text>
+                          <MaterialIcons name="pets" size={28} color="#C4B7AA" />
                         )}
                       </View>
-                    </View>
 
-                    <View style={{ flex: 1, gap: 6 }}>
-                      <View style={styles.titleRow}>
-                        <Text style={styles.petName} numberOfLines={1}>
+                      {/* Bilgiler */}
+                      <View className="flex-1 justify-center gap-1.5">
+                        <Text
+                          allowFontScaling={false}
+                          numberOfLines={1}
+                          className="text-[18px] font-extrabold text-pc-primary">
                           {pet.name}
                         </Text>
-                        <SpeciesPill species={pet.species} />
+
+                        <View className="flex-row flex-wrap gap-2">
+                          <SpeciesPill species={pet.species} />
+                          {isShared && <SoftBadge icon="groups" label={`Ortak • ${getMemberRoleLabel(pet._role)}`} />}
+                        </View>
+                        
+                        <Text 
+                          allowFontScaling={false}
+                          className="mt-0.5 text-[11px] font-semibold text-[#8A7969]">
+                          Detay ve kontrol için tıklayın
+                        </Text>
                       </View>
 
-                      {isShared ? (
-                        <View style={styles.badgeRow}>
-                          <SoftBadge icon="groups" label={`Ortak • ${getMemberRoleLabel(pet._role)}`} />
-                        </View>
-                      ) : (
-                        <Text style={styles.metaHint}>Detay ve düzenle ekranından yönetin</Text>
-                      )}
+                      {/* Chevron */}
+                      <View className="h-[32px] w-[32px] items-center justify-center rounded-full bg-[#FAF6F0]">
+                        <MaterialIcons name="chevron-right" size={20} color="#8A7969" />
+                      </View>
                     </View>
+                  </Pressable>
 
-                    <View style={styles.chevronWrap}>
-                      <MaterialIcons name="chevron-right" size={18} color="#7D99AD" />
-                    </View>
+                  {/* Divider */}
+                  <View className="my-3 h-[1px] bg-[#FAF6F0] w-full" />
+
+                  {/* Aksiyon Butonları */}
+                  <View className="flex-row flex-wrap gap-2">
+                    <ActionPill icon="visibility" label="Detay" tone="sky" onPress={() => handleOpenPet(pet)} />
+                    {isShared ? (
+                      <ActionPill icon="group" label="Aile" tone="mint" onPress={() => router.push(`/pets/${pet.id}/family-access`)} />
+                    ) : (
+                      <>
+                        <ActionPill icon="edit" label="Düzenle" tone="mint" onPress={() => handleEditPet(pet)} />
+                        <ActionPill
+                          icon="delete-outline"
+                          label={deletingId === pet.id ? 'Siliniyor...' : 'Sil'}
+                          tone="danger"
+                          disabled={deletingId === pet.id}
+                          onPress={() => handleDelete(pet)}
+                        />
+                      </>
+                    )}
                   </View>
-                </Pressable>
-
-                <View style={styles.actionRow}>
-                  <ActionPill icon="visibility" label="Detay" tone="sky" onPress={() => handleOpenPet(pet)} />
-                  {isShared ? (
-                    <ActionPill icon="group" label="Aile" tone="mint" onPress={() => router.push(`/pets/${pet.id}/family-access`)} />
-                  ) : (
-                    <>
-                      <ActionPill icon="edit" label="Düzenle" tone="mint" onPress={() => handleEditPet(pet)} />
-                      <ActionPill
-                        icon="delete-outline"
-                        label={deletingId === pet.id ? 'Siliniyor...' : 'Sil'}
-                        tone="danger"
-                        disabled={deletingId === pet.id}
-                        onPress={() => handleDelete(pet)}
-                      />
-                    </>
-                  )}
                 </View>
-              </Card>
-            );
-          }}
-          ItemSeparatorComponent={() => <View style={styles.petListGap} />}
-          scrollEnabled={false}
-          removeClippedSubviews
-          initialNumToRender={8}
-          maxToRenderPerBatch={12}
-          windowSize={5}
-          contentContainerStyle={styles.petListContent}
-        />
-      )}
+              );
+            })}
+          </View>
+        )}
+      </View>
     </Screen>
   );
 }
 
+/* ── Alt Bileşenler ── */
+
 function SpeciesPill({ species }) {
   const map = {
-    dog: { bg: '#EAF9F4', border: '#CDEBDE', color: '#1F7D61' },
-    cat: { bg: '#F2EEFF', border: '#DED4FA', color: '#694AB9' },
-    bird: { bg: '#FFF7E9', border: '#F1DEBB', color: '#A06F17' },
+    dog: { bg: '#FFF3E6', border: '#F2DEC9', color: '#E8822E' }, // accent
+    cat: { bg: '#E9F5F7', border: '#DCECEE', color: '#4A90A4' }, // teal
+    bird: { bg: '#EBF8EE', border: '#DBEFE1', color: '#4BA35D' }, // success
   };
-  const tone = map[species] || { bg: '#EFF4F8', border: '#DCE7EF', color: '#4E6E86' };
+  const tone = map[species] || { bg: '#F1F5F9', border: '#E2E8F0', color: '#475569' };
 
   return (
-    <View style={[styles.speciesPill, { backgroundColor: tone.bg, borderColor: tone.border }]}>
-      <Text style={[styles.speciesPillText, { color: tone.color }]}>{getPetSpeciesLabel(species)}</Text>
+    <View
+      className="flex-row items-center rounded-full border px-2 py-[3px]"
+      style={{ backgroundColor: tone.bg, borderColor: tone.border }}>
+      <Text
+        allowFontScaling={false}
+        className="text-[11px] font-extrabold"
+        style={{ color: tone.color }}>
+        {getPetSpeciesLabel(species)}
+      </Text>
     </View>
   );
 }
 
 function SoftBadge({ icon, label }) {
   return (
-    <View style={styles.softBadge}>
-      <MaterialIcons name={icon} size={12} color="#5C7B92" />
-      <Text style={styles.softBadgeText} numberOfLines={1}>
+    <View className="flex-row items-center gap-1 rounded-full border border-[#DCECEE] bg-[#E9F5F7] px-2 py-[3px]">
+      <MaterialIcons name={icon} size={11} color="#4A90A4" />
+      <Text
+        allowFontScaling={false}
+        numberOfLines={1}
+        className="max-w-[150px] text-[11px] font-extrabold text-[#4A90A4]">
         {label}
       </Text>
     </View>
   );
 }
 
-function SummaryMiniCard({ label, value, tone = 'sky' }) {
-  const palette = summaryTones[tone] || summaryTones.sky;
+function SummaryMiniCard({ label, value, tone = 'primary' }) {
+  const paletteMap = {
+    primary: { bg: '#E8F1FA', border: '#D8E5F3', label: '#3E739A', value: '#1F3A5F' },
+    accent: { bg: '#FFF3E6', border: '#F2DEC9', label: '#E8822E', value: '#C66115' },
+    success: { bg: '#EBF8EE', border: '#DBEFE1', label: '#4BA35D', value: '#2E673A' },
+    amber: { bg: '#FEF3E1', border: '#F2E8D5', label: '#B88235', value: '#8A5D19' },
+  };
+  const palette = paletteMap[tone] || paletteMap.primary;
+
   return (
-    <View style={[styles.summaryMiniCard, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-      <View style={[styles.summaryDot, { backgroundColor: palette.dot }]} />
-      <Text style={[styles.summaryMiniLabel, { color: palette.label }]}>{label}</Text>
-      <Text style={[styles.summaryMiniValue, { color: palette.value }]}>{value}</Text>
+    <View
+      className="flex-1 rounded-[12px] border px-2 py-2"
+      style={{ backgroundColor: palette.bg, borderColor: palette.border }}>
+      <Text
+        allowFontScaling={false}
+        className="text-[11px] font-bold"
+        style={{ color: palette.label }}>
+        {label}
+      </Text>
+      <Text
+        allowFontScaling={false}
+        className="mt-0.5 text-[15px] font-extrabold"
+        style={{ color: palette.value }}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 function ActionPill({ icon, label, onPress, tone = 'sky', disabled }) {
-  const palette = actionTones[tone] || actionTones.sky;
+  const paletteMap = {
+    sky: { bg: '#E8F1FA', color: '#3E739A', border: '#D8E5F3' },
+    mint: { bg: '#EBF8EE', color: '#4BA35D', border: '#DBEFE1' },
+    danger: { bg: '#FFF5F6', color: '#D23548', border: '#F2D0D5' },
+  };
+  const palette = paletteMap[tone] || paletteMap.sky;
+
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
+      className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${disabled ? 'opacity-50' : 'opacity-100'}`}
       style={({ pressed }) => [
-        styles.actionPill,
         { backgroundColor: palette.bg, borderColor: palette.border },
-        disabled && { opacity: 0.55 },
-        pressed && !disabled && { opacity: 0.9 },
+        pressed && !disabled && { opacity: 0.8 },
       ]}>
-      <MaterialIcons name={icon} size={16} color={palette.color} />
-      <Text style={[styles.actionPillText, { color: palette.color }]}>{label}</Text>
+      <MaterialIcons name={icon} size={15} color={palette.color} />
+      <Text
+        allowFontScaling={false}
+        className="text-[12px] font-extrabold"
+        style={{ color: palette.color }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -354,270 +433,3 @@ function getMemberRoleLabel(role) {
   if (role === 'viewer') return 'Viewer';
   return 'Üye';
 }
-
-const summaryTones = {
-  sky: { bg: '#EEF7F2', border: '#D4E7DD', dot: '#2E9A7C', label: '#56796E', value: '#1C5F4D' },
-  violet: { bg: '#FFF8ED', border: '#F2E0C4', dot: '#D49245', label: '#98744B', value: '#7D572B' },
-  mint: { bg: '#F7FAF4', border: '#DEE9D7', dot: '#85A96B', label: '#657F5A', value: '#3C603F' },
-  amber: { bg: '#FFF4F2', border: '#F2D9D3', dot: '#D2745E', label: '#9A665C', value: '#7D4740' },
-};
-
-const actionTones = {
-  sky: { bg: '#F1F9F4', border: '#D5EBDD', color: '#1E755E' },
-  mint: { bg: '#FFF8EE', border: '#F2E0C2', color: '#9A6730' },
-  danger: { bg: '#FFF4F6', border: '#F3CFD5', color: PetCareTheme.colors.danger },
-};
-
-const styles = StyleSheet.create({
-  heroCard: {
-    backgroundColor: '#EEF7F1',
-    borderColor: '#D7E6DA',
-    gap: 12,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  heroGlowA: {
-    position: 'absolute',
-    top: -32,
-    right: -18,
-    width: 118,
-    height: 118,
-    borderRadius: 999,
-    backgroundColor: 'rgba(31, 122, 99, 0.16)',
-  },
-  heroGlowB: {
-    position: 'absolute',
-    bottom: -38,
-    left: -26,
-    width: 102,
-    height: 102,
-    borderRadius: 999,
-    backgroundColor: 'rgba(228, 139, 63, 0.12)',
-  },
-  heroTop: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-  },
-  heroEyebrow: {
-    color: '#58796E',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  heroTitle: {
-    color: '#1F4F40',
-    fontSize: 18,
-    fontWeight: '700',
-    lineHeight: 24,
-  },
-  heroSub: {
-    color: '#5F7D73',
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  heroIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#DDEFFD',
-    borderWidth: 1,
-    borderColor: '#CFE4F6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  summaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginTop: 2,
-  },
-  summaryMiniCard: {
-    flexBasis: '48%',
-    maxWidth: '48%',
-    minWidth: '48%',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderWidth: 1,
-    gap: 2,
-    marginBottom: 8,
-  },
-  summaryDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    marginBottom: 2,
-  },
-  summaryMiniLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    opacity: 0.95,
-  },
-  summaryMiniValue: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  errorCard: {
-    borderColor: '#F2D0D5',
-    backgroundColor: '#FFF5F6',
-  },
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  errorText: {
-    color: PetCareTheme.colors.danger,
-    flex: 1,
-    fontSize: 13,
-  },
-  petListContent: {
-    gap: 0,
-  },
-  petListGap: {
-    height: 10,
-  },
-  petCard: {
-    gap: 12,
-    borderRadius: 18,
-    borderColor: '#DFEAF2',
-    backgroundColor: '#FFFFFF',
-  },
-  petCardPress: {
-    borderRadius: 14,
-  },
-  petHeaderRow: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-  },
-  photoWrap: {
-    width: 78,
-    height: 78,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  photoGlow: {
-    position: 'absolute',
-    width: 74,
-    height: 74,
-    borderRadius: 22,
-    backgroundColor: '#EDF5FD',
-    borderWidth: 1,
-    borderColor: '#DEEBF6',
-  },
-  photoBox: {
-    width: 70,
-    height: 70,
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#DCE8F1',
-    backgroundColor: PetCareTheme.colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photo: {
-    width: '100%',
-    height: '100%',
-  },
-  photoPlaceholder: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: PetCareTheme.colors.textMuted,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  petName: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#204F73',
-    flexShrink: 1,
-  },
-  speciesPill: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  speciesPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  softBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: '#DFEAF1',
-    backgroundColor: '#F8FBFE',
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    maxWidth: '100%',
-  },
-  softBadgeText: {
-    color: '#5E7D92',
-    fontSize: 11,
-    fontWeight: '700',
-    maxWidth: 180,
-  },
-  metaWrap: {
-    gap: 4,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  metaText: {
-    color: '#6E8EA7',
-    fontSize: 12,
-  },
-  metaHint: {
-    color: '#7A97AA',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  chevronWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E1EBF3',
-    backgroundColor: '#F8FBFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  actionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-  },
-  actionPillText: {
-    fontWeight: '700',
-    fontSize: 12,
-  },
-});
-
-
-

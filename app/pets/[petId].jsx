@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, SectionList, StyleSheet, Text, View, LayoutAnimation } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -287,79 +287,122 @@ function PetDetailScreen({ petId, initialTab }) {
         </Card>
       ) : null}
 
+      {/* ── Tam Genişlik Kapak & Künye ── */}
       {pet ? (
-        <Card style={styles.heroCard}>
-          <View style={styles.heroGlowA} />
-          <View style={styles.heroGlowB} />
-
-          <View style={styles.petHeader}>
-            <View style={styles.photoWrapOuter}>
-              <View style={styles.photoWrap}>
-                {pet.photoUrl || pet.photoLocalUri ? (
-                  <Image source={{ uri: pet.photoUrl || pet.photoLocalUri }} style={styles.photo} contentFit="cover" />
-                ) : (
-                  <Text style={styles.photoFallback}>{pet.name?.slice(0, 1)?.toUpperCase() || '?'}</Text>
-                )}
+        <View className="-mx-4 mb-3 mt-[-16px]">
+          {/* Kapak Fotoğrafı Olan Alan */}
+          <View className="relative h-[240px] w-full bg-[#F3F4F6]">
+            {pet.photoUrl || pet.photoLocalUri ? (
+              <Image source={{ uri: pet.photoUrl || pet.photoLocalUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+            ) : (
+              <View className="flex-1 items-center justify-center bg-[#F9FAFB]">
+                <MaterialIcons name="pets" size={48} color="#C4B7AA" />
               </View>
-            </View>
+            )}
+            
+            
+            
+            {/* Profil Avatarı & İsim (Resmin Alt Köşesine Binen Kısım) */}
+            <View className="absolute -bottom-6 left-4 right-4 flex-row items-center justify-between rounded-[20px] border border-[#E5E7EB] bg-white px-2 py-2 shadow-sm" style={{ shadowColor: '#1F3A5F', shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 }}>
+               <View className="flex-row items-center gap-3">
+                 <View className="h-[52px] w-[52px] overflow-hidden rounded-[14px] border border-[#E5E7EB] bg-[#F9FAFB]">
+                    {pet.photoUrl || pet.photoLocalUri ? (
+                      <Image source={{ uri: pet.photoUrl || pet.photoLocalUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                    ) : (
+                      <View className="flex-1 items-center justify-center">
+                        <MaterialIcons name="pets" size={24} color="#8A7969" />
+                      </View>
+                    )}
+                 </View>
+                 <View className="gap-0.5">
+                   <Text className="text-[17px] font-extrabold text-pc-primary">{pet.name}</Text>
+                   <Text className="text-[12px] font-medium text-[#8A7969]">
+                     {pet.birthDate ? `${new Date().getFullYear() - new Date(pet.birthDate).getFullYear()} yaşında` : 'Yaş bilinmiyor'}
+                   </Text>
+                 </View>
+               </View>
 
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={styles.petName}>{pet.name}</Text>
-              <View style={styles.petBadgeRow}>
-                <SpeciesPill species={pet.species} />
-                {pet.gender ? <Chip label={getPetGenderLabel(pet.gender)} /> : null}
-                {pet.breed ? <Chip label={pet.breed} /> : null}
-              </View>
-
-              <View style={styles.infoRowWrap}>
-                {pet.currentWeight ? <InfoPill icon="monitor-weight" label={`${pet.currentWeight} kg`} tone="mint" /> : null}
-                {pet.birthDate ? <InfoPill icon="cake" label={formatDateOnly(pet.birthDate)} tone="sky" /> : null}
-              </View>
+               {/* Hızlı Aksiyon */}
+               <View className="flex-row items-center pr-1 gap-2">
+                  <Pressable className="h-[36px] w-[36px] items-center justify-center rounded-full bg-[#F3F4F6]" onPress={() => router.push(`/pets/${petId}/edit`)}>
+                     <MaterialIcons name="edit" size={18} color="#5C7D94" />
+                  </Pressable>
+               </View>
             </View>
           </View>
+          
+          {/* Bilgi Paneli */}
+          <View className="mt-10 px-4">
+             <View className="rounded-[20px] border border-[#E5E7EB] bg-white p-4 shadow-sm" style={{ shadowColor: '#1F3A5F', shadowOpacity: 0.03, shadowRadius: 5, elevation: 1 }}>
+                <View className="flex-row items-center justify-between">
+                   <Text className="text-[13px] font-semibold text-[#8A7969]">Hayvan Türü</Text>
+                   <SpeciesPill species={pet.species} />
+                </View>
+                
+                <View className="my-3 h-[1px] w-full bg-[#F3F4F6]" />
+                
+                <View className="flex-row items-center justify-between">
+                   <Text className="text-[13px] font-semibold text-[#8A7969]">Cins</Text>
+                   <Text className="text-[14px] font-extrabold text-pc-primary">{pet.breed || '-'}</Text>
+                </View>
+                
+                <View className="my-3 h-[1px] w-full bg-[#F3F4F6]" />
+                
+                <View className="flex-row items-center justify-between">
+                   <Text className="text-[13px] font-semibold text-[#8A7969]">Cinsiyet</Text>
+                   <Text className="text-[14px] font-extrabold text-pc-primary">{getPetGenderLabel(pet.gender) || '-'}</Text>
+                </View>
 
-          <View style={styles.heroMetricsRow}>
-            <PetMetricPill icon="notifications-active" label="Hatırlatma" value={`${reminders.length}`} tone="sky" />
-            <PetMetricPill icon="monitor-weight" label="Kilo" value={`${weights.length}`} tone="mint" />
-            <PetMetricPill icon="fact-check" label="Not" value={`${logs.length}`} tone="violet" />
-            <PetMetricPill icon="payments" label="Gider" value={`${expenses.length}`} tone="amber" />
+                {pet.currentWeight ? (
+                  <>
+                  <View className="my-3 h-[1px] w-full bg-[#F3F4F6]" />
+                  <View className="flex-row items-center justify-between">
+                     <Text className="text-[13px] font-semibold text-[#8A7969]">Mevcut Kilo</Text>
+                     <Text className="text-[14px] font-extrabold text-pc-primary">{pet.currentWeight} kg</Text>
+                  </View>
+                  </>
+                ) : null}
+
+                {pet._source === 'shared' ? (
+                  <>
+                  <View className="my-3 h-[1px] w-full bg-[#F3F4F6]" />
+                  <View className="flex-row items-center justify-between">
+                     <Text className="text-[13px] font-semibold text-[#8A7969]">Kayıt Formatı</Text>
+                     <View className="flex-row items-center gap-1 rounded-full bg-[#E9F5F7] px-2 py-1">
+                        <MaterialIcons name="groups" size={12} color="#4A90A4" />
+                        <Text className="text-[11px] font-extrabold text-[#4A90A4]">Ortak • {getMemberRoleLabel(pet._role)}</Text>
+                     </View>
+                  </View>
+                  </>
+                ) : null}
+             </View>
           </View>
-        </Card>
+        </View>
       ) : null}
 
+      {/* ── Modern Sekmeler (Tabs) ── */}
       {!isAlbumFocused ? (
-      <Card style={styles.segmentCard}>
-        <View style={styles.segmentHeader}>
-          <Text style={styles.segmentTitle}>{'Takip B\u00f6l\u00fcmleri'}</Text>
-          <Text style={styles.segmentSub}>{'Sekmeler aras\u0131nda ge\u00e7i\u015f yap\u0131n'}</Text>
+        <View className="mb-4 mt-2 overflow-hidden rounded-full border border-[#E5E7EB] bg-[#F3F4F6] p-1">
+          <View className="flex-row items-center justify-between">
+            {PET_TABS.map((tab) => {
+              const active = activeTab === tab.key;
+              const compactLabel = tab.key === 'reminders' ? 'Hatırl.' : tab.key === 'expenses' ? 'Gider' : tab.label;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setActiveTab(tab.key)}
+                  className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-1 py-3 ${
+                    active ? 'bg-white shadow-sm border border-[#E5E7EB]' : 'bg-transparent border border-transparent'
+                  }`}>
+                  <MaterialIcons name={tab.icon} size={15} color={active ? '#204F73' : '#8A7969'} />
+                  <Text className={`text-[12px] font-extrabold ${active ? 'text-[#204F73]' : 'text-[#8A7969]'}`} numberOfLines={1}>
+                    {compactLabel}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-
-        <View style={styles.segmentRow}>
-          {PET_TABS.map((tab) => {
-            const active = activeTab === tab.key;
-            const compactLabel =
-              tab.key === 'reminders'
-                ? 'Hatırl.'
-                : tab.key === 'expenses'
-                  ? 'Gider'
-                  : tab.label;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => setActiveTab(tab.key)}
-                accessibilityRole="button"
-                accessibilityLabel={`Sekme: ${tab.label}`}
-                hitSlop={8}
-                style={({ pressed }) => [styles.segmentButton, active && styles.segmentButtonActive, pressed && { opacity: 0.92 }]}>
-                <MaterialIcons name={tab.icon} size={14} color={active ? '#174D73' : '#5C7D94'} />
-                <Text style={[styles.segmentButtonText, active && styles.segmentButtonTextActive]} numberOfLines={1}>
-                  {compactLabel}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
       ) : null}
 
       {activeTab === 'album' ? (

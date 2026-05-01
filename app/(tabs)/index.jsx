@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -19,6 +19,23 @@ export default function HomeTab() {
     </AuthGate>
   );
 }
+
+/* ─────────────── tone maps ─────────────── */
+
+const SERVICE_TONES = {
+  accent: { bg: '#FFF0E2', icon: '#F28C38' },
+  teal:   { bg: '#E9F5F7', icon: '#4A90A4' },
+  amber:  { bg: '#FFF2E3', icon: '#E8822E' },
+  blue:   { bg: '#EAF0F8', icon: '#5578B5' },
+};
+
+const APPOINTMENT_TONES = {
+  primary: { bg: '#E8F1FA', icon: '#3E739A' },
+  accent:  { bg: '#FFF1E4', icon: '#F28C38' },
+  success: { bg: '#EBF8EE', icon: '#4BA35D' },
+};
+
+/* ─────────────── main content ─────────────── */
 
 function HomeTabContent() {
   const { user, userProfile } = useAuth();
@@ -61,10 +78,10 @@ function HomeTabContent() {
   const hero = useMemo(() => buildHeroData(pets, stats), [pets, stats]);
   const appointmentCards = useMemo(() => buildAppointmentCards(reminders), [reminders]);
 
-  const sectionGap = 12;
-  const cardWidth = useMemo(() => Math.floor((width - 36 - sectionGap) / 2), [width]);
-  const heroImageWidth = useMemo(() => Math.min(136, Math.floor((width - 36) * 0.38)), [width]);
-  const heroImageHeight = useMemo(() => Math.round(heroImageWidth * 1.02), [heroImageWidth]);
+  /* responsive sizes */
+  const cardWidth = Math.floor((width - 36 - 12) / 2);
+  const heroImageWidth = Math.min(136, Math.floor((width - 36) * 0.38));
+  const heroImageHeight = Math.round(heroImageWidth * 1.3);
 
   const serviceRows = useMemo(
     () => [
@@ -85,7 +102,6 @@ function HomeTabContent() {
       router.push(`/pets/${pets[0].id}`);
       return;
     }
-
     router.push('/pets/new');
   };
 
@@ -94,7 +110,6 @@ function HomeTabContent() {
       showAppDialog('Takvim görünümü', 'Takvim ve randevu ekranı Faz 4 ile birlikte bu alana bağlanacak.');
       return;
     }
-
     router.push(`/pets/${appointment.petId}`);
   };
 
@@ -103,174 +118,231 @@ function HomeTabContent() {
       withAppHeader
       title={greetingName ? `Merhaba, ${greetingName}!` : 'Merhaba!'}
       subtitle="Evcil dostlarınız nasıl?"
-      contentStyle={styles.screenContent}>
-      <DashboardHeroCard
-        title={hero.title}
-        badgeLabel={hero.badgeLabel}
-        imageUri={hero.imageUri}
-        imageWidth={heroImageWidth}
-        imageHeight={heroImageHeight}
-        rows={hero.rows}
-        onPress={handleHeroPress}
-      />
+      contentStyle={{ paddingTop: 12, paddingBottom: 120, gap: 20 }}>
 
-      <View style={styles.sectionWrap}>
-        <Text allowFontScaling={false} style={styles.sectionTitle}>Öne Çıkan Hizmetler</Text>
-
-        <View style={styles.gridWrap}>
-          {serviceRows.map((row, rowIndex) => (
-            <View key={`service-row-${rowIndex}`} style={styles.gridRow}>
-              {row.map((item) => (
-                <DashboardServiceCard
-                  key={item.key}
-                  icon={item.icon}
-                  label={item.label}
-                  tone={item.tone}
-                  width={cardWidth}
-                  onPress={item.onPress}
-                />
-              ))}
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.sectionWrap}>
-        <View style={styles.sectionHeaderRow}>
-          <Text allowFontScaling={false} style={styles.sectionTitle}>Randevularım</Text>
-          <Pressable
-            onPress={() => showAppDialog('Takvim görünümü', 'Takvim ve randevu ekranı Faz 4 ile birlikte bu alana bağlanacak.')}
-            accessibilityRole="button"
-            accessibilityLabel="Tüm randevuları gör"
-            style={({ pressed }) => [styles.sectionAction, pressed && styles.pressed]}>
-            <Text allowFontScaling={false} style={styles.sectionActionText}>Tümünü Gör</Text>
-            <MaterialIcons name="chevron-right" size={16} color="#6D8197" />
-          </Pressable>
-        </View>
-
-        <View style={styles.appointmentList}>
-          {appointmentCards.map((item) => (
-            <DashboardAppointmentCard
-              key={item.id}
-              title={item.title}
-              subtitle={item.subtitle}
-              icon={item.icon}
-              tone={item.tone}
-              preview={item.preview}
-              onPress={() => handleAppointmentPress(item)}
-            />
-          ))}
-        </View>
-      </View>
-
-      {error ? (
-        <View style={styles.errorCard}>
-          <MaterialIcons name="error-outline" size={16} color={PetCareTheme.colors.danger} />
-          <Text style={styles.errorText}>Hatırlatmalar alınamadı. Lütfen biraz sonra tekrar deneyin.</Text>
-        </View>
-      ) : null}
-    </Screen>
-  );
-}
-
-function DashboardHeroCard({ title, badgeLabel, imageUri, imageWidth, imageHeight, rows, onPress }) {
-  return (
-    <View style={styles.heroShell}>
+      {/* ── Hero / Pet Status Card ── */}
       <Pressable
-        onPress={onPress}
+        onPress={handleHeroPress}
         accessibilityRole="button"
         accessibilityLabel="Pet durum kartını aç"
-        style={({ pressed }) => [styles.heroCard, pressed && styles.pressed]}>
-        <View style={styles.heroTopRow}>
-          <Text allowFontScaling={false} style={styles.heroTitle}>{title}</Text>
-          <View style={styles.heroBadge}>
-            <Text allowFontScaling={false} style={styles.heroBadgeText}>{badgeLabel}</Text>
-          </View>
-        </View>
+        className="overflow-hidden rounded-[20px] border border-[#E9E1D5] bg-[#FAF6F0] p-4"
+        style={{
+          shadowColor: '#1F3A5F',
+          shadowOpacity: 0.06,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 4,
+        }}>
 
-        <View style={styles.heroBodyRow}>
-          <View style={styles.heroLeftCol}>
-            {rows.map((row) => (
-              <View key={row.label} style={styles.heroInfoCard}>
-                <Text allowFontScaling={false} style={styles.heroInfoLabel}>{row.label}</Text>
-                <View style={styles.heroInfoValueRow}>
-                  <Text allowFontScaling={false} style={[styles.heroInfoValue, { color: row.valueColor }]}>{row.value}</Text>
-                  <View style={[styles.heroInfoIconBubble, { backgroundColor: row.iconBg }]}>
-                    <MaterialIcons name={row.icon} size={18} color={row.iconColor} />
+        <View className="flex-row items-stretch gap-4">
+          {/* Left Column */}
+          <View className="flex-1 justify-center">
+            {/* Title & Divider */}
+            <View className="mb-3">
+              <Text
+                allowFontScaling={false}
+                className="text-[15px] font-extrabold text-pc-primary">
+                {hero.title}
+              </Text>
+              <View className="mt-2 h-[1px] bg-[#E9E1D5] w-[120px]" />
+            </View>
+
+            {/* Stat Cards */}
+            <View className="gap-2.5">
+              {hero.rows.map((row) => (
+                <View
+                  key={row.label}
+                  className="flex-row items-center justify-between rounded-[10px] bg-white px-3 py-2.5"
+                  style={{
+                    shadowColor: '#1F3A5F',
+                    shadowOpacity: 0.04,
+                    shadowRadius: 5,
+                    shadowOffset: { width: 0, height: 2 },
+                    elevation: 1,
+                  }}>
+                  <Text
+                    allowFontScaling={false}
+                    className="text-[13px] font-bold text-pc-primary">
+                    {row.label}
+                  </Text>
+                  
+                  <View className="flex-row items-center gap-2">
+                    <Text
+                      allowFontScaling={false}
+                      className="text-[13px] font-extrabold"
+                      style={{ color: row.valueColor }}>
+                      {row.value}
+                    </Text>
+                    <View
+                      className="h-[22px] w-[22px] items-center justify-center rounded-full"
+                      style={{ backgroundColor: row.iconBg }}>
+                      <MaterialIcons name={row.icon} size={13} color={row.iconColor} />
+                    </View>
                   </View>
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
 
-          <View style={[styles.heroImageFrame, { width: imageWidth, height: imageHeight }]}>
-            {imageUri ? (
-              <Image source={{ uri: imageUri }} contentFit="cover" style={{ width: imageWidth, height: imageHeight }} />
+          {/* pet image */}
+          <View
+            className="overflow-hidden rounded-[16px] bg-[#F3EBDD]"
+            style={{ width: heroImageWidth, height: heroImageHeight }}>
+            {hero.imageUri ? (
+              <Image
+                source={{ uri: hero.imageUri }}
+                contentFit="cover"
+                style={{ width: heroImageWidth, height: heroImageHeight }}
+              />
             ) : (
-              <View style={styles.heroImageFallback}>
+              <View className="flex-1 items-center justify-center bg-[#F7EFE4]">
                 <MaterialIcons name="pets" size={34} color={PetCareTheme.colors.accent} />
               </View>
             )}
           </View>
         </View>
       </Pressable>
-    </View>
-  );
-}
 
-function DashboardServiceCard({ icon, label, tone, width, onPress }) {
-  const palette = serviceTones[tone] || serviceTones.accent;
+      {/* ── Öne Çıkan Hizmetler ── */}
+      <View className="gap-2.5">
+        <Text
+          allowFontScaling={false}
+          className="text-[15px] font-extrabold text-pc-primary">
+          Öne Çıkan Hizmetler
+        </Text>
 
-  return (
-    <View style={[styles.surfaceShell, { width, height: 82 }]}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${label} kartını aç`}
-        style={({ pressed }) => [styles.servicePressable, pressed && styles.pressed]}>
-        <View style={styles.serviceRow}>
-          <View style={[styles.serviceIconWrap, { backgroundColor: palette.bg }]}>
-            <MaterialIcons name={icon} size={24} color={palette.icon} />
-          </View>
-          <Text allowFontScaling={false} numberOfLines={1} style={styles.serviceLabel}>{label}</Text>
-        </View>
-      </Pressable>
-    </View>
-  );
-}
-
-function DashboardAppointmentCard({ title, subtitle, icon, tone, preview, onPress }) {
-  const palette = appointmentTones[tone] || appointmentTones.primary;
-
-  return (
-    <View style={styles.appointmentShell}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${title} kartını aç`}
-        style={({ pressed }) => [styles.appointmentPressable, pressed && styles.pressed]}>
-        <View style={styles.appointmentRow}>
-          <View style={[styles.appointmentIconWrap, { backgroundColor: palette.bg }]}>
-            <MaterialIcons name={icon} size={24} color={palette.icon} />
-          </View>
-
-          <View style={styles.appointmentTextWrap}>
-            <Text allowFontScaling={false} style={styles.appointmentTitle} numberOfLines={1}>{title}</Text>
-            <Text allowFontScaling={false} style={styles.appointmentSubtitle} numberOfLines={1}>{subtitle}</Text>
-          </View>
-
-          {preview ? (
-            <View style={styles.appointmentPreviewPill}>
-              <Text allowFontScaling={false} style={styles.appointmentPreviewText}>Önizleme</Text>
+        <View className="gap-2.5">
+          {serviceRows.map((row, rowIndex) => (
+            <View key={`sr-${rowIndex}`} className="flex-row justify-between gap-2.5">
+              {row.map((item) => {
+                const palette = SERVICE_TONES[item.tone] || SERVICE_TONES.accent;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={item.onPress}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.label} kartını aç`}
+                    className="flex-row items-center rounded-[16px] border border-[#E7E8EA] bg-white px-3.5"
+                    style={[
+                      { width: cardWidth, height: 82 },
+                      {
+                        shadowColor: '#1F3A5F',
+                        shadowOpacity: 0.05,
+                        shadowRadius: 10,
+                        shadowOffset: { width: 0, height: 4 },
+                        elevation: 2,
+                      },
+                    ]}>
+                    <View
+                      className="mr-3 h-[38px] w-[38px] items-center justify-center rounded-full"
+                      style={{ backgroundColor: palette.bg }}>
+                      <MaterialIcons name={item.icon} size={24} color={palette.icon} />
+                    </View>
+                    <Text
+                      allowFontScaling={false}
+                      numberOfLines={1}
+                      className="flex-1 text-[13px] font-extrabold leading-[16px] text-pc-primary">
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          ) : (
-            <MaterialIcons name="chevron-right" size={18} color="#8AA0B2" />
-          )}
+          ))}
         </View>
-      </Pressable>
-    </View>
+      </View>
+
+      {/* ── Randevularım ── */}
+      <View className="gap-2.5">
+        <View className="flex-row items-center justify-between">
+          <Text
+            allowFontScaling={false}
+            className="text-[15px] font-extrabold text-pc-primary">
+            Randevularım
+          </Text>
+          <Pressable
+            onPress={() => showAppDialog('Takvim görünümü', 'Takvim ve randevu ekranı Faz 4 ile birlikte bu alana bağlanacak.')}
+            accessibilityRole="button"
+            accessibilityLabel="Tüm randevuları gör"
+            className="flex-row items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-3 py-[7px]">
+            <Text
+              allowFontScaling={false}
+              className="text-[12px] font-bold text-[#6D8197]">
+              Tümünü Gör
+            </Text>
+            <MaterialIcons name="chevron-right" size={16} color="#6D8197" />
+          </Pressable>
+        </View>
+
+        <View className="gap-2.5">
+          {appointmentCards.map((item) => {
+            const palette = APPOINTMENT_TONES[item.tone] || APPOINTMENT_TONES.primary;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => handleAppointmentPress(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title} kartını aç`}
+                className="h-[72px] flex-row items-center rounded-[16px] border border-[#E6E8EC] bg-white px-3"
+                style={{
+                  shadowColor: '#1F3A5F',
+                  shadowOpacity: 0.04,
+                  shadowRadius: 12,
+                  shadowOffset: { width: 0, height: 5 },
+                  elevation: 2,
+                }}>
+                <View
+                  className="mr-2.5 h-[40px] w-[40px] items-center justify-center rounded-[11px]"
+                  style={{ backgroundColor: palette.bg }}>
+                  <MaterialIcons name={item.icon} size={24} color={palette.icon} />
+                </View>
+
+                <View className="flex-1 pr-1">
+                  <Text
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                    className="text-[14px] font-extrabold text-pc-primary">
+                    {item.title}
+                  </Text>
+                  <Text
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                    className="mt-0.5 text-[12px] text-pc-textMuted">
+                    {item.subtitle}
+                  </Text>
+                </View>
+
+                {item.preview ? (
+                  <View className="ml-2.5 rounded-full border border-[#E5EAF0] bg-[#F8FAFC] px-2.5 py-[5px]">
+                    <Text
+                      allowFontScaling={false}
+                      className="text-[11px] font-extrabold text-[#72859A]">
+                      Önizleme
+                    </Text>
+                  </View>
+                ) : (
+                  <MaterialIcons name="chevron-right" size={18} color="#8AA0B2" />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* ── Error State ── */}
+      {error ? (
+        <View className="flex-row items-center gap-2 rounded-[14px] border border-[#F2D0D5] bg-[#FFF5F6] px-3 py-3">
+          <MaterialIcons name="error-outline" size={16} color={PetCareTheme.colors.danger} />
+          <Text className="flex-1 text-[13px] leading-[18px] text-pc-danger">
+            Hatırlatmalar alınamadı. Lütfen biraz sonra tekrar deneyin.
+          </Text>
+        </View>
+      ) : null}
+    </Screen>
   );
 }
+
+/* ─────────────── data helpers (unchanged) ─────────────── */
 
 function buildReminderStats(reminders, pets) {
   const now = new Date();
@@ -418,288 +490,3 @@ function mapReminderTone(type) {
 function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
-
-const styles = StyleSheet.create({
-  screenContent: {
-    paddingTop: 12,
-    paddingBottom: 120,
-    gap: 16,
-  },
-  sectionWrap: {
-    gap: 10,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  sectionTitle: {
-    color: PetCareTheme.colors.primary,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  sectionAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  sectionActionText: {
-    color: '#6D8197',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  heroShell: {
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E9E1D5',
-    backgroundColor: '#FBF8F2',
-    shadowColor: '#1F3A5F',
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  heroCard: {
-    padding: 12,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-    gap: 8,
-  },
-  heroTitle: {
-    flex: 1,
-    color: PetCareTheme.colors.primary,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  heroBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#F2DEC9',
-    backgroundColor: '#FFF3E6',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  heroBadgeText: {
-    color: PetCareTheme.colors.accent,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  heroBodyRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  heroLeftCol: {
-    flex: 1,
-    gap: 10,
-  },
-  heroInfoCard: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E8E7E1',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    justifyContent: 'center',
-  },
-  heroInfoLabel: {
-    color: PetCareTheme.colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  heroInfoValueRow: {
-    marginTop: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroInfoValue: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  heroInfoIconBubble: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroImageFrame: {
-    borderRadius: 22,
-    overflow: 'hidden',
-    backgroundColor: '#F3EBDD',
-  },
-  heroImageFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F7EFE4',
-  },
-  gridWrap: {
-    gap: 10,
-  },
-  gridRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'stretch',
-    width: '100%',
-  },
-  surfaceShell: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E7E8EA',
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-    shadowColor: '#1F3A5F',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  servicePressable: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-  },
-  serviceRow: {
-    flex: 1,
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    minWidth: 0,
-    paddingHorizontal: 14,
-  },
-  serviceIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  serviceLabel: {
-    color: PetCareTheme.colors.primary,
-    fontSize: 12,
-    fontWeight: '800',
-    flex: 1,
-    flexShrink: 1,
-    lineHeight: 15,
-  },
-  appointmentList: {
-    gap: 10,
-  },
-  appointmentShell: {
-    height: 72,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E6E8EC',
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-    shadowColor: '#1F3A5F',
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 2,
-  },
-  appointmentPressable: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-  },
-  appointmentRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    justifyContent: 'space-between',
-    minWidth: 0,
-    paddingHorizontal: 12,
-  },
-  appointmentIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  appointmentTextWrap: {
-    flex: 1,
-    minWidth: 0,
-    paddingRight: 4,
-  },
-  appointmentTitle: {
-    color: PetCareTheme.colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  appointmentSubtitle: {
-    marginTop: 2,
-    color: PetCareTheme.colors.textMuted,
-    fontSize: 12,
-  },
-  appointmentPreviewPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E5EAF0',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    flexShrink: 0,
-    marginLeft: 10,
-  },
-  appointmentPreviewText: {
-    color: '#72859A',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  errorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#F2D0D5',
-    backgroundColor: '#FFF5F6',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  errorText: {
-    flex: 1,
-    color: PetCareTheme.colors.danger,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  pressed: {
-    opacity: 0.92,
-  },
-});
-
-const serviceTones = {
-  accent: { bg: '#FFF0E2', icon: '#F28C38' },
-  teal: { bg: '#E9F5F7', icon: '#4A90A4' },
-  amber: { bg: '#FFF2E3', icon: '#E8822E' },
-  blue: { bg: '#EAF0F8', icon: '#5578B5' },
-};
-
-const appointmentTones = {
-  primary: { bg: '#E8F1FA', icon: '#3E739A' },
-  accent: { bg: '#FFF1E4', icon: '#F28C38' },
-  success: { bg: '#EBF8EE', icon: '#4BA35D' },
-};

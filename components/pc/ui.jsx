@@ -21,9 +21,7 @@ export function Screen({ title, subtitle, scroll = true, right, children, conten
   return (
     <SafeAreaView style={styles.safeArea} edges={withAppHeader ? [] : ['top']}>
       <View pointerEvents="none" style={styles.backgroundWrap}>
-        <View style={styles.bgOrbA} />
-        <View style={styles.bgOrbB} />
-        <View style={styles.bgOrbC} />
+        {/* Orbs removed as per requested flat background design */}
       </View>
       {withAppHeader ? <AppTopBar /> : null}
       <KeyboardAvoidingView
